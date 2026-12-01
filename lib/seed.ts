@@ -1,15 +1,16 @@
+import { canonicalReferenceId, entryWithCurrentArtwork } from "./theme-compatibility";
 import type { Block, Entry, MediaAsset, Site, Workspace } from "./types";
 
 import { defaultTheme, normalizeSite } from "./theme-defaults";
-import { extraDemoEntries, extraDemoMedia } from "./appyn-demo";
+import { extraDemoEntries, extraDemoMedia } from "./appfire-demo";
 import { demoAppDetails } from "./demo-apps";
 import {
   referenceEntries,
   referenceMedia,
   withReferenceGameWebsite,
-} from "./appyn-reference-catalog";
-import { referenceTheme } from "./appyn-reference-theme";
-import { referenceOrder } from "./appyn-reference-order";
+} from "./appfire-reference-catalog";
+import { referenceTheme } from "./appfire-reference-theme";
+import { referenceOrder } from "./appfire-reference-order";
 
 const arcade: Site = {
   id: "apk-arcade",
@@ -336,7 +337,8 @@ export function originalGuideIds(siteId: string) {
 
 // Enrich only original local fixtures whose identity, creation/revision time
 // and stock game fields still match. Human-edited entries retain every value.
-export function enrichDemoEntry(entry: Entry): Entry {
+export function enrichDemoEntry(stored: Entry): Entry {
+  const entry = entryWithCurrentArtwork(stored);
   if (entry.type !== "post") return entry;
   if (entry.updatedAt !== entry.createdAt) return withReferenceGameWebsite(entry);
   const guide =
@@ -387,16 +389,16 @@ export function withDemoCatalog(state: Workspace): Workspace {
     sites: state.sites.map((site) => {
       if (site.id !== arcade.id) return site;
       const upgraded = normalizeSite(site);
-      const options = upgraded.theme.appyn!;
+      const options = upgraded.theme.appfire!;
       options.featuredIds = [
-        "appyn-pubg-mobile",
-        "appyn-free-fire",
-        "appyn-lords-mobile",
-        "appyn-plants-vs-zombies",
+        "appfire-pubg-mobile",
+        "appfire-free-fire",
+        "appfire-lords-mobile",
+        "appfire-plants-vs-zombies",
         "minecraft",
       ];
       options.ads.header = {
-        desktop: "/artwork/appyn-demo-ad.webp",
+        desktop: "/artwork/appfire-demo-ad.webp",
         mobile: "",
         alt: "Example banner advertisement",
         url: "",
@@ -409,6 +411,10 @@ export function withDemoCatalog(state: Workspace): Workspace {
 }
 
 export function withReferenceCatalog(state: Workspace): Workspace {
+  // Historic workspaces may already contain some of these fixtures under the
+  // earlier ID prefix. Keep their database identities when upgrading the catalog.
+  const existingIds = new Map(state.entries.filter((entry) => entry.siteId === arcade.id)
+    .map((entry) => [canonicalReferenceId(entry.id), entry.id]));
   const newEntries = [
     ...referenceEntries(),
     page(
@@ -429,14 +435,14 @@ export function withReferenceCatalog(state: Workspace): Workspace {
         "To flag material, open the relevant app and use its report form when available. Identify the listing, describe the material and include the URL of the original work. The site’s administrators can review the report and update or remove the listing.",
       ],
     ),
-  ];
+  ].map((entry) => ({ ...entry, id: existingIds.get(entry.id) ?? entry.id }));
   const replaced = new Set(newEntries.map((entry) => entry.id));
   return {
     ...state,
     sites: state.sites.map((site) => {
       if (site.id !== arcade.id) return site;
       const theme = referenceTheme(normalizeSite(site).theme);
-      theme.appyn!.featuredIds = [...referenceOrder.featured];
+      theme.appfire!.featuredIds = referenceOrder.featured.map((id) => existingIds.get(id) ?? id);
       return { ...site, theme };
     }),
     entries: [

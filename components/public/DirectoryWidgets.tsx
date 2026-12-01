@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Gamepad2 } from "lucide-react";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
 import {
   siteCategoryNames,
   resolvedCategoryNames,
@@ -66,7 +67,7 @@ export function CategoryIcon({
   site: Site;
   category: string;
 }) {
-  const source = categorySources(site.theme.appyn, category)
+  const source = categorySources(site.theme.appfire, category)
     .map((name) => spritePositions.get(name.toLowerCase()))
     .find(Boolean);
   return (
@@ -89,7 +90,7 @@ export function CategoryBar({
   entries: EntrySummary[];
   navigate?: LocalNavigation;
 }) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const picked = options.categories.length
     ? resolvedCategoryNames(options, options.categories)
     : categoryNames(site, entries);
@@ -118,7 +119,7 @@ export function AdBanner({
   site: Site;
   placement: AdPlacement;
 }) {
-  const ad = getAppynOptions(site.theme).ads[placement],
+  const ad = getAppfireOptions(site.theme).ads[placement],
     ref = useRef<HTMLElement>(null);
   const [previewMobile, setPreviewMobile] = useState<boolean | null>(null);
   useEffect(() => {
@@ -171,7 +172,7 @@ export function AdBanner({
 }
 
 export function Ribbon({ site, entry }: { site: Site; entry: EntrySummary }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const date =
     o.ribbonDate === "updated"
       ? entry.updatedAt
@@ -183,10 +184,11 @@ export function Ribbon({ site, entry }: { site: Site; entry: EntrySummary }) {
         ? "Updated"
         : "New"
       : null;
-  if (o.referenceCatalog && entry.id.startsWith("appyn-"))
-    label = referenceOrder.newIds.includes(entry.id)
+  const referenceId = canonicalReferenceId(entry.id);
+  if (o.referenceCatalog && referenceId.startsWith("appfire-"))
+    label = referenceOrder.newIds.includes(referenceId)
       ? "New"
-      : referenceOrder.updatedIds.includes(entry.id)
+      : referenceOrder.updatedIds.includes(referenceId)
         ? "Updated"
         : null;
   return label ? (
@@ -223,7 +225,7 @@ export function AppCard({
   navigate?: LocalNavigation;
   variant?: "tile" | "row" | "widget";
 }) {
-  const o = getAppynOptions(site.theme),
+  const o = getAppfireOptions(site.theme),
     game = entry.game;
   const date =
     o.cardDate === "updated"
@@ -302,7 +304,7 @@ export function AppGrid({ site, entries, navigate }: CatalogProps) {
 
 export function TopApps({ site, entries, navigate }: CatalogProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const [ends, setEnds] = useState({ start: true, end: false });
   useEffect(() => {
     const rail = ref.current;
@@ -376,7 +378,7 @@ export function BlogGrid({
   navigate,
   archive = false,
 }: CatalogProps & { archive?: boolean }) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   return (
     <div className={`ap-blog-grid${archive ? " ap-blog-archive" : ""}`}>
       {entries.map((entry) => {

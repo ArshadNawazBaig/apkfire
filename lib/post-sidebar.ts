@@ -1,4 +1,4 @@
-import type { AppynOptions, PostSidebarKind, PostSidebarWidget } from "./types";
+import type { AppfireOptions, PostSidebarKind, PostSidebarWidget } from "./types";
 
 export const postWidgetKinds = [
   "categories",
@@ -15,7 +15,7 @@ export const postWidgetKinds = [
 export const maxPostWidgetItems = 50;
 
 export function getPostSidebarWidgets(
-  options: AppynOptions,
+  options: AppfireOptions,
   kind: PostSidebarKind,
 ): PostSidebarWidget[] {
   const saved = options.postSidebars?.[kind];
@@ -40,7 +40,7 @@ export function getPostSidebarWidgets(
   ];
 }
 
-export function postWidgetTitle(widget: PostSidebarWidget, options: AppynOptions): string {
+export function postWidgetTitle(widget: PostSidebarWidget, options: AppfireOptions): string {
   const headings = {
     categories: "Categories",
     mostRated: "Most rated apps",

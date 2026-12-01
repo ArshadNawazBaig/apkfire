@@ -2,17 +2,17 @@
 
 import { RotateCcw } from "lucide-react";
 import { footerColumnKinds, footerColumnTitle, footerCredit, getFooterColumns } from "@/lib/footer";
-import type { AppynOptions, Entry, Site } from "@/lib/types";
+import type { AppfireOptions, Entry, Site } from "@/lib/types";
 import { MenuEditor } from "./MenuEditor";
 import { AssetInput, CheckOption, Setting, TextInput, type ThemeMedia } from "./PanelFields";
 import { ThemeWidgetLayout } from "./ThemeWidgetLayout";
 
 interface Props extends ThemeMedia {
   site: Site;
-  options: AppynOptions;
+  options: AppfireOptions;
   apps: Entry[];
   entries: Entry[];
-  onChange: (patch: Partial<AppynOptions>) => void;
+  onChange: (patch: Partial<AppfireOptions>) => void;
 }
 
 export function FooterEditor({ site, options, apps, entries, onChange, media, onUpload }: Props) {

@@ -11,7 +11,7 @@ export async function GET(
   const { site, key } = await params;
   const data = await findReaderSite(site);
   const url =
-    data?.site.theme.appyn?.publishing?.shortLinks &&
+    data?.site.theme.appfire?.publishing?.shortLinks &&
     (await publicDestination(data.site.id, key));
   const headers = {
     "Cache-Control": "private, no-store",

@@ -43,8 +43,8 @@ export function CatalogTransfer({
     const block = (event: Event) => {
       if (working.current) event.preventDefault();
     };
-    window.addEventListener("appyn:before-group", block);
-    return () => window.removeEventListener("appyn:before-group", block);
+    window.addEventListener("appfire:before-group", block);
+    return () => window.removeEventListener("appfire:before-group", block);
   }, []);
   function stage(input: unknown[]) {
     const importSettings = updateOnly

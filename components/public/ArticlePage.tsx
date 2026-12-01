@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { withCategory } from "@/lib/categories";
 import type { Block, Entry, Site } from "@/lib/types";
-import { entryKind, getAppynOptions } from "@/lib/theme-defaults";
+import { entryKind, getAppfireOptions } from "@/lib/theme-defaults";
 import { EditorialStory } from "./EditorialStory";
 import { SiteFrame, type LocalNavigation } from "./SiteFrame";
 import { AdBanner } from "./DirectoryWidgets";
@@ -58,12 +58,12 @@ export function ArticlePage({
   origin,
   view = { kind: "entry" },
 }: Props) {
-  const entry = withCategory(originalSite.theme.appyn, storedEntry);
+  const entry = withCategory(originalSite.theme.appfire, storedEntry);
   const entries = storedEntries.map((item) =>
-    withCategory(originalSite.theme.appyn, item),
+    withCategory(originalSite.theme.appfire, item),
   );
   const site = themeForEntry(originalSite, entry);
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const [previewView, setPreviewView] = useState<ArticleView>({
     kind: "entry",
   });
@@ -103,7 +103,7 @@ export function ArticlePage({
   const side = sidebar ? sidebarSide : "none";
   const layout = postKind === "app"
     ? `ap-directory-layout ap-sidebar-${side}`
-    : `appyn-story-layout sidebar-${side}`;
+    : `appfire-story-layout sidebar-${side}`;
   function previewChange(next: ArticleView) {
     setPreviewView(next);
     root.current?.scrollIntoView({ block: "start" });
@@ -133,15 +133,15 @@ export function ArticlePage({
       )}
       <AdBanner site={site} placement="header" />
       <Main
-        className={`ap-shell-width appyn-detail-wrap ${layout}`}
+        className={`ap-shell-width appfire-detail-wrap ${layout}`}
         ref={root}
       >
-        <div className="appyn-article-main">
+        <div className="appfire-article-main">
           {game ? (
             <>
               {screen.kind === "download" && (
                 <a
-                  className="appyn-return"
+                  className="appfire-return"
                   href={location}
                   onClick={(ev) => {
                     if (compact) {
@@ -167,7 +167,7 @@ export function ArticlePage({
                   <>
                     {screen.kind !== "download" && (
                       <a
-                        className="appyn-download-button"
+                        className="appfire-download-button"
                         href="#app-download-links"
                         onClick={
                           compact
@@ -197,7 +197,7 @@ export function ArticlePage({
                             : undefined
                         }
                       >
-                        <span className="appyn-cta-icon">
+                        <span className="appfire-cta-icon">
                           <ThemeIcon name="download" />
                         </span>
                         Download
@@ -205,7 +205,7 @@ export function ArticlePage({
                     )}
                     {screen.kind === "version" && (
                       <a
-                        className="appyn-download-button appyn-latest-button"
+                        className="appfire-download-button appfire-latest-button"
                         href={location}
                         onClick={
                           compact
@@ -216,7 +216,7 @@ export function ArticlePage({
                             : undefined
                         }
                       >
-                        <span className="appyn-cta-icon">
+                        <span className="appfire-cta-icon">
                           <ThemeIcon name="arrows-rotate" />
                         </span>
                         Latest version

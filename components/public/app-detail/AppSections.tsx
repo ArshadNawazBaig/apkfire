@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { ChevronDown, Gamepad2 } from "lucide-react";
-import type { AppynOptions, AppSection, Block, Entry, Site } from "@/lib/types";
+import type { AppfireOptions, AppSection, Block, Entry, Site } from "@/lib/types";
 import { ArticleBox, CustomArticleBoxes } from "./ArticleBox";
 import { ArticleBlocks } from "../ArticleBlocks";
 import { ContentLink, type LocalNavigation } from "../SiteFrame";
@@ -26,7 +26,7 @@ function Description({
 }: {
   entry: Entry;
   game: Block;
-  options: AppynOptions;
+  options: AppfireOptions;
 }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
@@ -40,14 +40,14 @@ function Description({
     <>
       <div
         id={id}
-        className={clipped ? "appyn-description clipped" : "appyn-description"}
+        className={clipped ? "appfire-description clipped" : "appfire-description"}
       >
         {game.text && entry.title !== game.text && <h3>{entry.title}</h3>}
         <ArticleBlocks blocks={blocks} />
       </div>
       {long && options.readMore && (
         <button
-          className="appyn-read-more"
+          className="appfire-read-more"
           aria-expanded={!clipped}
           aria-controls={id}
           onClick={() => setExpanded(!expanded)}
@@ -77,7 +77,7 @@ export function AppSections({
   site: Site;
   entry: Entry;
   game: Block;
-  options: AppynOptions;
+  options: AppfireOptions;
   entries: EntrySummary[];
   navigate?: LocalNavigation;
   sections: AppSection[];
@@ -109,7 +109,7 @@ export function AppSections({
         return (
           game.news && (
             <ArticleBox title="What's new">
-              <p className="appyn-multiline">{game.news}</p>
+              <p className="appfire-multiline">{game.news}</p>
             </ArticleBox>
           )
         );
@@ -147,7 +147,7 @@ export function AppSections({
         return (
           versions.length > 0 && (
             <ArticleBox title={options.labels.versions}>
-              <table className="appyn-versions">
+              <table className="appfire-versions">
                 <thead>
                   <tr>
                     <th>Version</th>
@@ -192,7 +192,7 @@ export function AppSections({
         return (
           !!related.length && (
             <ArticleBox title={options.labels.related}>
-              <div className="appyn-related-grid">
+              <div className="appfire-related-grid">
                 {related.map((item) => (
                   <ContentLink
                     site={site}
@@ -236,7 +236,7 @@ export function AppSections({
     <>
       <CustomArticleBoxes {...shared} after="top" />
       {rendered.map(({ kind, body }) => (
-        <div key={kind} className="appyn-section-wrap">
+        <div key={kind} className="appfire-section-wrap">
           {body}
           <CustomArticleBoxes {...shared} after={kind} />
           {kind === middleAfter && view === "entry" && (

@@ -1,7 +1,7 @@
 import "server-only";
 import { localDatabase } from "./local-store";
 import { enrichDemoEntry } from "./seed";
-import { getAppynOptions, normalizeSite } from "./theme-defaults";
+import { getAppfireOptions, normalizeSite } from "./theme-defaults";
 import type { Entry, Site } from "./types";
 
 export function localFeedbackEntry(siteId: string, entryId: string) {
@@ -14,7 +14,7 @@ export function localFeedbackEntry(siteId: string, entryId: string) {
   if (!row) return null;
   const site = normalizeSite(JSON.parse(String(row.site)) as Site);
   return {
-    options: getAppynOptions(site.theme),
+    options: getAppfireOptions(site.theme),
     entry: enrichDemoEntry(JSON.parse(String(row.entry)) as Entry),
   };
 }

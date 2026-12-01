@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ThemeIcon } from "./ThemeIcon";
 import { ReaderImage } from "./ReaderImage";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { themeSectionEnabled } from "@/lib/theme-sections";
 import type { Site, SocialNetwork } from "@/lib/types";
 import { DirectorySearch } from "./DirectorySearch";
@@ -29,7 +29,7 @@ function SocialIcon({ name }: { name: SocialNetwork }) {
   return <ThemeIcon name={"brand:" + icon} />;
 }
 export function SocialLinks({ site }: { site: Site }) {
-  const options = getAppynOptions(site.theme),
+  const options = getAppfireOptions(site.theme),
     active = socials.filter((s) => options.social[s.name]);
   return (
     active.length > 0 && (
@@ -64,7 +64,7 @@ export function DirectoryHero({
   navigate?: LocalNavigation;
   secondary?: boolean;
 }) {
-  const options = getAppynOptions(site.theme),
+  const options = getAppfireOptions(site.theme),
     covers = options.covers.filter(Boolean).slice(0, 5),
     identity = covers.join("|");
   const [index, setIndex] = useState(0);

@@ -1,4 +1,5 @@
-import type { AppynOptions, FooterColumn, Site } from "@/lib/types";
+import type { AppfireOptions, FooterColumn, Site } from "@/lib/types";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
 import { categoryKey, resolvedCategoryNames, siteCategoryNames } from "@/lib/categories";
 import type { EntrySummary } from "./paths";
 import { authoredApp, entriesInOrder, referenceOrder } from "./reference-directory";
@@ -7,7 +8,7 @@ import { authoredApp, entriesInOrder, referenceOrder } from "./reference-directo
 export function footerApps(
   apps: EntrySummary[],
   column: FooterColumn,
-  options: AppynOptions,
+  options: AppfireOptions,
 ): EntrySummary[] {
   const limit = column.limit ?? (column.kind === "selectedApps" ? undefined : 3);
   if (column.kind === "selectedApps" || column.appIds?.length)
@@ -29,13 +30,13 @@ export function footerApps(
     ...newest.filter(authoredApp).map((app) => app.id),
     ...referenceOrder.footerLatest,
     ...referenceOrder.latest,
-    ...newest.map((app) => app.id),
+    ...newest.map((app) => canonicalReferenceId(app.id)),
   ]);
   return entriesInOrder(apps, [...ids]).slice(0, limit);
 }
 
 export function footerCategories(site: Site, apps: EntrySummary[], column: FooterColumn) {
-  const options = site.theme.appyn;
+  const options = site.theme.appfire;
   if (column.categories !== undefined) {
     const known = new Set(siteCategoryNames(site, apps).map(categoryKey));
     return resolvedCategoryNames(options, column.categories)

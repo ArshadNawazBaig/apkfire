@@ -1,3 +1,4 @@
+import { canonicalArtworkUrl } from "./theme-compatibility";
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
@@ -186,7 +187,8 @@ async function readCards(siteId: string): Promise<CatalogCard[]> {
       const game = card.game as
         | (CatalogCard["game"] & { screenshot?: string })
         | undefined;
-      card.featureImage = cardArtwork(card.coverImage, game?.screenshot);
+      card.coverImage = canonicalArtworkUrl(card.coverImage);
+      card.featureImage = canonicalArtworkUrl(cardArtwork(card.coverImage, game?.screenshot));
       if (game) delete game.screenshot;
       card.postKind ??= game ? "app" : "blog";
       return card;
@@ -208,7 +210,8 @@ async function readCards(siteId: string): Promise<CatalogCard[]> {
         [siteId, after, batchSize]
       );
       for (const { card } of rows) {
-        card.featureImage = cardArtwork(card.coverImage, card.featureImage);
+        card.coverImage = canonicalArtworkUrl(card.coverImage);
+        card.featureImage = canonicalArtworkUrl(cardArtwork(card.coverImage, card.featureImage));
         cards.push(card);
       }
       if (rows.length < batchSize) return cards;

@@ -22,7 +22,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/sites/",
         "/games/",
         "/artwork/",
-        "/appyn/",
+        "/appfire/",
         "/_next/static/",
         "/_next/image",
         "/api/images/",

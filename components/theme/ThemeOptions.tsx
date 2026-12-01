@@ -17,7 +17,7 @@ import { MenuEditor } from "./MenuEditor";
 import { MediaPicker } from "@/components/content/MediaPicker";
 import type {
   AdPlacement,
-  AppynOptions,
+  AppfireOptions,
   Entry,
   PostSidebarKind,
   Site,
@@ -40,19 +40,19 @@ import {
 import { boxes, fields, networks, type PanelSection } from "./panel-sections";
 
 type Keys<T> = {
-  [K in keyof AppynOptions]-?: AppynOptions[K] extends T ? K : never;
-}[keyof AppynOptions];
+  [K in keyof AppfireOptions]-?: AppfireOptions[K] extends T ? K : never;
+}[keyof AppfireOptions];
 interface Props extends ThemeMedia {
   group: PanelSection;
   theme: Theme;
-  options: AppynOptions;
+  options: AppfireOptions;
   site: Site;
   entries: Entry[];
   sidebarKind: PostSidebarKind;
   onSidebarKindChange: (kind: PostSidebarKind) => void;
   onWorkspaceChange: (change: WorkspaceChange) => void;
   onTheme: (patch: Partial<Theme>) => void;
-  onOptions: (patch: Partial<AppynOptions>) => void;
+  onOptions: (patch: Partial<AppfireOptions>) => void;
 }
 const sidebars = { none: "Hidden", left: "Left", right: "Right" } as const;
 const fontList = [
@@ -129,7 +129,7 @@ export function ThemeOptions({
   function choice<K extends Keys<string>>(
     key: K,
     label: string,
-    labels: Record<AppynOptions[K] & string, string>,
+    labels: Record<AppfireOptions[K] & string, string>,
     help?: string
   ) {
     return (
@@ -777,7 +777,7 @@ export function ThemeOptions({
   if (group === "menus")
     return (
       <MenuEditor
-        site={{ ...site, theme: { ...theme, appyn: options } }}
+        site={{ ...site, theme: { ...theme, appfire: options } }}
         options={options}
         entries={entries}
         onChange={onOptions}
@@ -786,7 +786,7 @@ export function ThemeOptions({
   if (group === "footer")
     return (
       <FooterEditor
-        site={{ ...site, theme: { ...theme, appyn: options } }}
+        site={{ ...site, theme: { ...theme, appfire: options } }}
         options={options}
         entries={published}
         apps={apps}

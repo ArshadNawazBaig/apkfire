@@ -6,7 +6,7 @@ import {
   requiresDownloadGate,
 } from "@/lib/catalog-shortlinks";
 import { Countdown } from "./Countdown";
-import type { AppLink, AppynOptions, Site } from "@/lib/types";
+import type { AppLink, AppfireOptions, Site } from "@/lib/types";
 
 export function DownloadPanel({
   site,
@@ -17,8 +17,8 @@ export function DownloadPanel({
 }: {
   site: Site;
   links: AppLink[];
-  options: AppynOptions;
-  mode: AppynOptions["downloadMode"];
+  options: AppfireOptions;
+  mode: AppfireOptions["downloadMode"];
   preview?: boolean;
 }) {
   const [unlocked, setUnlocked] = useState(mode !== "double");
@@ -34,9 +34,9 @@ export function DownloadPanel({
   }, [preview, target]);
   if (!links.length) return null;
   return (
-    <div className="appyn-download-panel">
+    <div className="appfire-download-panel">
       {!unlocked ? (
-        <button className="appyn-action" onClick={() => setUnlocked(true)}>
+        <button className="appfire-action" onClick={() => setUnlocked(true)}>
           Continue to download links
         </button>
       ) : !ready ? (
@@ -46,7 +46,7 @@ export function DownloadPanel({
           ring={options.timerStyle === "ring"}
         />
       ) : (
-        <div className={"appyn-file-links " + options.downloadStyle}>
+        <div className={"appfire-file-links " + options.downloadStyle}>
           {links.map((link, i) =>
             options.redirectDelay > 0 && !(selected === i && allowed) ? (
               <div key={link.url + i}>
@@ -59,7 +59,7 @@ export function DownloadPanel({
                   />
                 ) : (
                   <button
-                    className="appyn-action"
+                    className="appfire-action"
                     onClick={() => {
                       setSelected(i);
                       setAllowed(false);
@@ -71,9 +71,9 @@ export function DownloadPanel({
                 )}
               </div>
             ) : (
-              <div className="appyn-file-choice" key={link.url + i}>
+              <div className="appfire-file-choice" key={link.url + i}>
                 <a
-                  className="appyn-action"
+                  className="appfire-action"
                   href={catalogDownloadUrl(site, link.url)}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -101,7 +101,7 @@ export function DownloadPanel({
       {options.verifiedText && (
         <div
           className={
-            "appyn-verification" + (options.verifiedCenter ? " center" : "")
+            "appfire-verification" + (options.verifiedCenter ? " center" : "")
           }
         >
           <ShieldCheck size={16} />

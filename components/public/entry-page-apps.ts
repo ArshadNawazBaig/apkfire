@@ -1,7 +1,8 @@
 import { withCategory } from "@/lib/categories";
 import { appSectionsForView, contentBoxesForView } from "@/lib/entry-display";
 import { getInlineRuns, safeLink } from "@/lib/inline-format";
-import { entryKind, getAppynOptions } from "@/lib/theme-defaults";
+import { entryKind, getAppfireOptions } from "@/lib/theme-defaults";
+import { referenceDemoPath } from "@/lib/theme-compatibility";
 import type { Block, Entry, InlineField, Site } from "@/lib/types";
 import { downloadContentBlocks, relatedEntries } from "./app-detail/app-links";
 import { platformSitePath, type EntrySummary } from "./paths";
@@ -34,14 +35,12 @@ function linkedSlug(href: string, site: Site, origin: string) {
   )
     return;
   const prefix = platformSitePath(site) + "/";
+  const demoPath = site.id === "apk-arcade" && site.theme.appfire?.referenceCatalog
+    ? referenceDemoPath(url.pathname)
+    : undefined;
   let path: string;
   if (url.pathname.startsWith(prefix)) path = url.pathname.slice(prefix.length);
-  else if (
-    site.id === "apk-arcade" &&
-    site.theme.appyn?.referenceCatalog &&
-    url.pathname.startsWith("/appyn/")
-  )
-    path = url.pathname.slice("/appyn/".length);
+  else if (demoPath !== undefined) path = demoPath.slice(1);
   else if (site.publicAddress?.atRoot || url.hostname === site.publicAddress?.hostname)
     path = url.pathname.slice(1);
   else return;
@@ -61,7 +60,7 @@ export function entryPageApps(
   view: "entry" | "download" | "version" | "amp" = "entry",
   origin = "http://localhost:3000"
 ): EntrySummary[] {
-  const entry = withCategory(site.theme.appyn, source);
+  const entry = withCategory(site.theme.appfire, source);
   const apps = entries
     .filter(
       (item) =>
@@ -70,8 +69,8 @@ export function entryPageApps(
         item.type === "post" &&
         item.postKind === "app"
     )
-    .map((item) => withCategory(site.theme.appyn, item));
-  const options = getAppynOptions(site.theme);
+    .map((item) => withCategory(site.theme.appfire, item));
+  const options = getAppfireOptions(site.theme);
   const sectionView = view === "amp" ? "entry" : view;
   const sections = appSectionsForView(options, sectionView);
   const game =

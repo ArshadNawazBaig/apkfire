@@ -1,6 +1,6 @@
 import { getPostSidebarWidgets } from "@/lib/post-sidebar";
 import { getFooterColumns } from "@/lib/footer";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import type { PostSidebarKind, Site } from "@/lib/types";
 import { footerApps } from "./footer-data";
 import { sidebarApps, sidebarTags } from "./sidebar-data";
@@ -23,7 +23,7 @@ export function frameCatalog(
     shown?: EntrySummary[];
   } = {}
 ) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const ids = new Set(shown.map((entry) => entry.id));
   const menus = new Set(
     Object.values(options.menus)

@@ -1,8 +1,8 @@
 import {publishingSchema} from "./publishing-validation";
 import { validMenuStructure } from "./menu-structure";
 import { z } from "zod";
-import type { AppynOptions, SavedAppynOptions } from "./types";
-import { getAppynOptions, gridColumns } from "./theme-defaults";
+import type { AppfireOptions, SavedAppfireOptions } from "./types";
+import { getAppfireOptions, gridColumns } from "./theme-defaults";
 import { maxPostWidgetItems, postWidgetKinds } from "./post-sidebar";
 import { footerColumnKinds } from "./footer";
 import { themeSectionKeys } from "./theme-sections";
@@ -121,7 +121,7 @@ function menu(header: boolean) {
 
 }
 
-const appyn = z.object({
+const appfire = z.object({
   publishing:publishingSchema,
   referenceCatalog: flag.default(false),
   permanentBoxes: boxList,
@@ -264,19 +264,19 @@ const appyn = z.object({
     sidebar: banner,
     footer: banner,
   }),
-}) satisfies z.ZodType<SavedAppynOptions>;
+}) satisfies z.ZodType<SavedAppfireOptions>;
 
 // Stored versions can precede a setting. Fill omissions before validating
 // every resulting URL, enum and numeric field, including nested banner slots.
-export const appynSchema = z.preprocess((value) => {
+export const appfireSchema = z.preprocess((value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const appyn = value as AppynOptions;
+  const appfire = value as AppfireOptions;
   // Preserve fields an older settings client omits so persistence can retain
   // the current site's values on update.
   return {
-    ...getAppynOptions({ appyn }),
-    websiteButtonText: appyn.websiteButtonText,
-    catalogCategories: appyn.catalogCategories,
-    categoryChanges: appyn.categoryChanges,
+    ...getAppfireOptions({ appfire }),
+    websiteButtonText: appfire.websiteButtonText,
+    catalogCategories: appfire.catalogCategories,
+    categoryChanges: appfire.categoryChanges,
   };
-}, appyn);
+}, appfire);

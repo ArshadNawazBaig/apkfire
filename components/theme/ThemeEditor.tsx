@@ -5,14 +5,14 @@ import type { MediaUploadContext } from "@/lib/media-context";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronRight, Eye, LockKeyhole, Monitor, RotateCcw, Save, Smartphone, Tablet } from "lucide-react";
 import type {
-  AppynOptions,
+  AppfireOptions,
   Entry,
   MediaAsset,
   PostSidebarKind,
   Site,
   Theme,
 } from "@/lib/types";
-import { entryKind, getAppynOptions } from "@/lib/theme-defaults";
+import { entryKind, getAppfireOptions } from "@/lib/theme-defaults";
 import { siteSchema } from "@/lib/validation";
 import { ThemePreview, type PreviewDevice } from "@/components/public/ThemePreview";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -59,7 +59,7 @@ export function ThemeEditor({
 }: Props) {
   const [baseline, setBaseline] = useState<Theme>(() => ({
     ...site.theme,
-    appyn: getAppynOptions(site.theme),
+    appfire: getAppfireOptions(site.theme),
   }));
   const [theme, setTheme] = useState<Theme>(baseline);
   const [group, setGroup] = useState<PanelSection>("general");
@@ -85,7 +85,7 @@ export function ThemeEditor({
   const scroller = useRef<HTMLElement>(null);
   const dirty = JSON.stringify(theme) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty || busy || uploading, saving);
-  const options = useMemo(() => getAppynOptions(theme), [theme]);
+  const options = useMemo(() => getAppfireOptions(theme), [theme]);
   const publicEntries = entries.filter(
     (entry) => entry.siteId === site.id && entry.status === "published",
   );
@@ -147,7 +147,7 @@ export function ThemeEditor({
       next === group ||
       activeUploads.current ||
       !window.dispatchEvent(
-        new Event("appyn:before-group", { cancelable: true }),
+        new Event("appfire:before-group", { cancelable: true }),
       )
     )
       return;
@@ -165,10 +165,10 @@ export function ThemeEditor({
     setError("");
     setSaved(false);
   }
-  function changeOptions(patch: Partial<AppynOptions>) {
+  function changeOptions(patch: Partial<AppfireOptions>) {
     setTheme((prior) => ({
       ...prior,
-      appyn: { ...getAppynOptions(prior), ...patch },
+      appfire: { ...getAppfireOptions(prior), ...patch },
     }));
     setError("");
     setSaved(false);
@@ -193,7 +193,7 @@ export function ThemeEditor({
       revision.current = stored.revision ?? null;
       const persisted = {
         ...stored.theme,
-        appyn: getAppynOptions(stored.theme),
+        appfire: getAppfireOptions(stored.theme),
       };
       setTheme(persisted);
       setBaseline(persisted);

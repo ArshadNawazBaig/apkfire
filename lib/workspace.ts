@@ -1,3 +1,4 @@
+import { artworkAliases, withCurrentArtwork } from "./theme-compatibility";
 import "server-only";
 import { headers } from "next/headers";
 import type { PoolClient } from "pg";
@@ -63,7 +64,7 @@ async function readConnected(user: Owner | null): Promise<Workspace> {
     if (row.kind === "site") state.sites.push(normalizeSite(row.payload));
     else if (row.kind === "entry")
       state.entries.push(enrichDemoEntry(row.payload));
-    else state.media.push(row.payload);
+    else state.media.push(withCurrentArtwork(row.payload));
   }
   return state;
 }
@@ -150,7 +151,7 @@ async function saveSite(
     "SELECT payload FROM studio_sites WHERE id=$1 AND owner_id=$2 FOR UPDATE",
     [siteId, ownerId],
   );
-  const previous = found.rows[0]?.payload;
+  const previous = found.rows[0] && normalizeSite(found.rows[0].payload);
   if (
     change.expectedRevision !== undefined &&
     (!previous || (previous.revision ?? null) !== change.expectedRevision)
@@ -210,7 +211,7 @@ async function saveEntry(
   const assigned = assignEntryCategory(
     entry,
     previous,
-    site.theme.appyn?.categoryChanges,
+    site.theme.appfire?.categoryChanges,
   );
   const payload = timestampEntry(assigned, previous);
   await client.query(
@@ -237,10 +238,10 @@ async function markImageForRemoval(
   const asset = rows[0];
   if (!asset) throw new StudioError(404, "Image could not be found.");
   const references = await client.query(
-    `SELECT 1 FROM studio_entries WHERE owner_id=$1 AND site_id=$2 AND $3 IN (SELECT studio_entry_images(payload))
+    `SELECT 1 FROM studio_entries WHERE owner_id=$1 AND site_id=$2 AND EXISTS (SELECT 1 FROM studio_entry_images(payload) AS image WHERE image = ANY($3::text[]))
      UNION ALL
-     SELECT 1 FROM studio_sites WHERE owner_id=$1 AND id=$2 AND $3 IN (SELECT studio_theme_images(payload)) LIMIT 1`,
-    [ownerId, siteId, asset.url],
+     SELECT 1 FROM studio_sites WHERE owner_id=$1 AND id=$2 AND EXISTS (SELECT 1 FROM studio_theme_images(payload) AS image WHERE image = ANY($3::text[])) LIMIT 1`,
+    [ownerId, siteId, artworkAliases(asset.url)],
   );
   if (references.rowCount)
     throw new StudioError(
@@ -344,7 +345,7 @@ export async function changeWorkspace(
         case "saveEntry":
           return {
             action: "saveEntry",
-            entry: await saveEntry(client, ownerId, site, change),
+            entry: await saveEntry(client, ownerId, normalizeSite(site), change),
           };
         case "deleteEntry": {
           const result = await client.query(
@@ -386,7 +387,7 @@ export async function changeWorkspace(
               "A previous image removal is pending. Retry deleting the image.",
             );
           }
-          return { action: "saveMedia", asset: result.rows[0].payload };
+          return { action: "saveMedia", asset: withCurrentArtwork(result.rows[0].payload) };
         }
         case "deleteMedia":
           deletingCloudId = await markImageForRemoval(

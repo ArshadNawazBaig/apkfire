@@ -88,16 +88,27 @@ language sql immutable security invoker set search_path = '' as $$
   union all select item->>'url' from jsonb_array_elements(data->'customBoxes') box
     cross join lateral jsonb_array_elements(box->'blocks') item;
 $$;
+-- Read older saved documents until the next site save writes the current key.
+create or replace function public.studio_theme_options(data jsonb) returns jsonb
+language sql immutable strict parallel safe security invoker as $$
+  select coalesce(nullif(data#>'{theme,appfire}', 'null'::jsonb), data#>'{theme,appyn}');
+$$;
+-- Pure JSON access for triggers and readers, including existing runtime roles.
+grant execute on function public.studio_theme_options(jsonb) to public;
+
 create or replace function public.studio_theme_images(data jsonb) returns setof text
 language sql immutable security invoker set search_path = '' as $$
-  select data#>>'{theme,appyn,logo}'
-  union all select data#>>'{theme,appyn,footerLogo}'
-  union all select data#>>'{theme,appyn,favicon}'
-  union all select jsonb_array_elements_text(data#>'{theme,appyn,covers}')
-  union all select slot.value->>'desktop' from jsonb_each(data#>'{theme,appyn,ads}') slot
-  union all select slot.value->>'mobile' from jsonb_each(data#>'{theme,appyn,ads}') slot
-  union all select item->>'url' from jsonb_array_elements(data#>'{theme,appyn,permanentBoxes}') box
-    cross join lateral jsonb_array_elements(box->'blocks') item;
+  select images.url from public.studio_theme_options(data) as theme(options)
+  cross join lateral (
+    select options->>'logo'
+    union all select options->>'footerLogo'
+    union all select options->>'favicon'
+    union all select jsonb_array_elements_text(options->'covers')
+    union all select slot.value->>'desktop' from jsonb_each(options->'ads') slot
+    union all select slot.value->>'mobile' from jsonb_each(options->'ads') slot
+    union all select item->>'url' from jsonb_array_elements(options->'permanentBoxes') box
+      cross join lateral jsonb_array_elements(box->'blocks') item
+  ) as images(url);
 $$;
 
 -- Hold image locks until the owning write commits, so concurrent saves and

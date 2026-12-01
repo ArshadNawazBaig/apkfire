@@ -1,13 +1,13 @@
 /** @jsxImportSource preact */
 import { h } from "preact";
-import type { AppynOptions, Site } from "@/lib/types";
+import type { AppfireOptions, Site } from "@/lib/types";
 import { footerColumnTitle, footerCredit } from "@/lib/footer";
 import { categoryMenuItems } from "../category-menu";
 import { footerApps, footerCategories } from "../footer-data";
 import { footerMenuItems } from "../footer-menu";
 import { appTitle, directoryPath, entryPath, resolveMenuLink, sitePath, type EntrySummary } from "../paths";
 
-export function AmpFooter({ site, options, entries }: { site: Site; options: AppynOptions; entries: EntrySummary[] }) {
+export function AmpFooter({ site, options, entries }: { site: Site; options: AppfireOptions; entries: EntrySummary[] }) {
   const columns = options.footerColumns ?? [];
   const published = entries.filter((entry) => entry.siteId === site.id && entry.status === "published");
   const apps = published.filter((entry) => entry.type === "post" && entry.postKind === "app");

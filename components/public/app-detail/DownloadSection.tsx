@@ -1,5 +1,5 @@
 "use client";
-import type { AppynOptions, Block, Entry, Site } from "@/lib/types";
+import type { AppfireOptions, Block, Entry, Site } from "@/lib/types";
 import { ArticleBlocks } from "../ArticleBlocks";
 import { ArticleBox } from "./ArticleBox";
 import { WebsiteDownload } from "./WebsiteDownload";
@@ -22,7 +22,7 @@ export function DownloadSection({
   site: Site;
   entry: Entry;
   game: Block;
-  options: AppynOptions;
+  options: AppfireOptions;
   preview: boolean;
   startWebsiteCountdown?: WebsiteCountdownStart;
 }) {
@@ -60,7 +60,7 @@ export function DownloadSection({
         <p>A game website hasn’t been added yet.</p>
       )}
       {content.length > 0 && (
-        <div className="appyn-download-content">
+        <div className="appfire-download-content">
           <ArticleBlocks blocks={content} />
         </div>
       )}

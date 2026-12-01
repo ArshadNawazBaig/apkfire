@@ -10,7 +10,7 @@ import {
 } from "@/lib/categories";
 import { maxPostWidgetItems } from "@/lib/post-sidebar";
 import type {
-  AppynOptions,
+  AppfireOptions,
   Entry,
   PostSidebarWidget,
   Site,
@@ -18,7 +18,7 @@ import type {
 import { Checklist, Choice, TextInput } from "./PanelFields";
 
 interface WidgetSources {
-  options: AppynOptions;
+  options: AppfireOptions;
   site: Site;
   apps: Entry[];
 }

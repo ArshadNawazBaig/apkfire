@@ -1,3 +1,4 @@
+import { boxesWithCurrentArtwork, canonicalArtworkUrl, currentThemeKey } from "./theme-compatibility";
 import {publishingOptions} from "./publishing-options";
 import { defaultThemeLabels } from "./theme-sections";
 import { resolvedCategoryNames } from "./categories";
@@ -5,7 +6,7 @@ import type {
   AdBanner,
   AppInfoField,
   AppSection,
-  AppynOptions,
+  AppfireOptions,
   Entry,
   EntryAdPlacement,
   Site,
@@ -57,7 +58,7 @@ const blankBanner = (): AdBanner => ({
   url: "",
 });
 
-function appynDefaults(): AppynOptions {
+function appfireDefaults(): AppfireOptions {
   return {
     publishing: publishingOptions(),
     permanentBoxes: [],
@@ -170,16 +171,16 @@ function appynDefaults(): AppynOptions {
   };
 }
 
-export function getAppynOptions(theme: Pick<Theme, "appyn">): AppynOptions {
-  const defaults = appynDefaults();
-  const saved = theme.appyn;
+export function getAppfireOptions(theme: Pick<Theme, "appfire">): AppfireOptions {
+  const defaults = appfireDefaults();
+  const saved = theme.appfire;
   if (!saved) return defaults;
   const legacyLabel = typeof saved.downloadLabel === "string" ? saved.downloadLabel.trim() : "";
   const ads = defaults.ads;
   for (const key of Object.keys(ads) as (keyof typeof ads)[]) {
     ads[key] = { ...ads[key], ...saved.ads?.[key] };
   }
-  const options: AppynOptions = {
+  const options: AppfireOptions = {
     ...defaults,
     ...saved,
     websiteButtonText: saved.websiteButtonText ?? (
@@ -194,8 +195,6 @@ export function getAppynOptions(theme: Pick<Theme, "appyn">): AppynOptions {
     ads,
   };
   if (options.referenceCatalog) {
-    if (options.logo === "/artwork/appyn-logo.png") options.logo = referenceBranding.logo;
-    if (options.footerLogo === "/artwork/appyn-logo.png") options.footerLogo = referenceBranding.logo;
     if (options.footerText === "© Copyright 2025 - Appyn Theme") options.footerText = referenceBranding.footerText;
   }
   return options;
@@ -214,7 +213,7 @@ export function defaultTheme(): Theme {
     heroTitle: "Android apps and games",
     heroSubtitle:
       "Explore Android games by category and discover your next favorite. Browse game details, compare versions and device requirements, and find the publisher’s official download link. Open a guide for quick tips and answers, or browse the latest additions to the library.",
-    appyn: appynDefaults(),
+    appfire: appfireDefaults(),
   };
 }
 
@@ -233,18 +232,28 @@ const legacy = {
 // Old records have no theme options. Compare individual starter values so a
 // site that changed only the accent or text keeps those edits upon upgrade.
 export function normalizeSite(site: Site): Site {
-  const existing = site.theme;
   const next = defaultTheme();
+  const existing = currentThemeKey(site.theme ?? next);
+  const options = getAppfireOptions(existing);
+  options.logo = canonicalArtworkUrl(options.logo);
+  options.favicon = canonicalArtworkUrl(options.favicon);
+  if (options.footerLogo) options.footerLogo = canonicalArtworkUrl(options.footerLogo);
+  options.covers = options.covers.map(canonicalArtworkUrl);
+  options.permanentBoxes = boxesWithCurrentArtwork(options.permanentBoxes);
+  for (const banner of Object.values(options.ads)) {
+    banner.desktop = canonicalArtworkUrl(banner.desktop);
+    banner.mobile = canonicalArtworkUrl(banner.mobile);
+  }
   const theme: Theme = {
     ...next,
     ...existing,
-    appyn: getAppynOptions(existing),
+    appfire: options,
   };
   if (theme.name === "Appyn") theme.name = DEFAULT_THEME_NAME;
-  if (theme.appyn?.referenceCatalog && theme.heroTitle === "Theme Appyn for Android Apps") {
+  if (theme.appfire?.referenceCatalog && theme.heroTitle === "Theme Appyn for Android Apps") {
     theme.heroTitle = referenceBranding.heroTitle;
   }
-  if (!existing.appyn) {
+  if (!existing.appfire) {
     for (const key of Object.keys(legacy) as (keyof typeof legacy)[]) {
       if (existing[key] === legacy[key]) theme[key] = next[key];
     }
@@ -270,22 +279,22 @@ export function entryKind(
 }
 
 export function normalizeEditedSite(site: Site, previous?: Site): Site {
-  if (!site.theme.appyn && previous?.theme.appyn) {
+  if (!site.theme.appfire && previous?.theme.appfire) {
     const upgraded = normalizeSite(site);
     return normalizeSite({
       ...upgraded,
-      theme: { ...upgraded.theme, appyn: previous.theme.appyn },
+      theme: { ...upgraded.theme, appfire: previous.theme.appfire },
     });
   }
   const upgraded = normalizeSite(site);
-  const options = getAppynOptions(upgraded.theme);
-  const stored = previous?.theme.appyn;
-  const input = site.theme.appyn;
+  const options = getAppfireOptions(upgraded.theme);
+  const stored = previous?.theme.appfire;
+  const input = site.theme.appfire;
   // Older editors omit these settings. Empty lists, empty logos and false are deliberate edits.
   options.showHeaderMenu = input?.showHeaderMenu ?? stored?.showHeaderMenu;
   options.footerColumns = input?.footerColumns ?? stored?.footerColumns;
-  if (input?.footerLogo === undefined && previous?.theme.appyn?.footerLogo !== undefined) {
-    options.footerLogo = getAppynOptions(previous.theme).footerLogo;
+  if (input?.footerLogo === undefined && previous?.theme.appfire?.footerLogo !== undefined) {
+    options.footerLogo = canonicalArtworkUrl(previous.theme.appfire.footerLogo);
   }
   options.footerCreditUrl = input?.footerCreditUrl ?? stored?.footerCreditUrl;
   options.showFooterLogo = input?.showFooterLogo ?? stored?.showFooterLogo;
@@ -311,5 +320,5 @@ export function normalizeEditedSite(site: Site, previous?: Site): Site {
     options.categories = resolvedCategoryNames(options, options.categories);
     options.homeCategories = resolvedCategoryNames(options, options.homeCategories);
   }
-  return { ...upgraded, theme: { ...upgraded.theme, appyn: options } };
+  return { ...upgraded, theme: { ...upgraded.theme, appfire: options } };
 }

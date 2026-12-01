@@ -1,39 +1,39 @@
-.appyn-detail-wrap {
+.appfire-detail-wrap {
   align-items: start;
   padding-block-end: 20px;
   color: var(--arc-ink);
   text-align: start;
   line-height: 1.55;
 }
-.appyn-story-layout {
+.appfire-story-layout {
   container: editorial-layout / inline-size;
   --story-sidebar-width: min(27.3%, 300px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--story-sidebar-width);
   gap: 20px min(2%, 20px);
 }
-.appyn-story-layout.sidebar-none {
+.appfire-story-layout.sidebar-none {
   grid-template-columns: minmax(0, 1fr);
 }
-.appyn-story-layout.sidebar-left {
+.appfire-story-layout.sidebar-left {
   grid-template-columns: var(--story-sidebar-width) minmax(0, 1fr);
 }
 @container editorial-layout (width > 810px) {
-  .appyn-story-layout.sidebar-left > .appyn-article-main {
+  .appfire-story-layout.sidebar-left > .appfire-article-main {
     grid-column: 2;
     grid-row: 1;
   }
-  .appyn-story-layout.sidebar-left > aside {
+  .appfire-story-layout.sidebar-left > aside {
     grid-column: 1;
     grid-row: 1;
   }
 }
 @container editorial-layout (max-width: 810px) {
-  .appyn-story-layout > :is(.appyn-article-main, aside) {
+  .appfire-story-layout > :is(.appfire-article-main, aside) {
     grid-column: 1 / -1;
   }
 }
-.appyn-article-main {
+.appfire-article-main {
   container: app-article / inline-size;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -44,43 +44,43 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.appyn-app-intro,
-.appyn-article-box,
-.appyn-editorial {
+.appfire-app-intro,
+.appfire-article-box,
+.appfire-editorial {
   background: var(--arc-panel);
   border-radius: var(--arc-radius, 18px);
   box-shadow: 0 2px 4px #0002;
   overflow: hidden;
 }
-.appyn-app-intro {
+.appfire-app-intro {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
   gap: 20px;
   padding: 20px 25px;
 }
-.appyn-cover-column {
+.appfire-cover-column {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   text-align: center;
 }
-.appyn-app-icon {
+.appfire-app-icon {
   width: 150px;
   height: 150px;
   object-fit: cover;
   border-radius: min(25px, calc(var(--arc-radius, 20px) * 1.4));
   display: block;
 }
-.appyn-app-icon.empty {
+.appfire-app-icon.empty {
   display: grid;
   place-items: center;
   background: var(--arc-paper);
   color: var(--arc-accent);
 }
-.appyn-identity {
+.appfire-identity {
   min-width: 0;
 }
-.appyn-crumbs {
+.appfire-crumbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -90,11 +90,11 @@
   line-height: 18px;
   margin: 1.5px 0 0;
 }
-.appyn-crumbs a:hover {
+.appfire-crumbs a:hover {
   text-decoration: underline;
 }
-.appyn-app-intro h1,
-.appyn-editorial h1 {
+.appfire-app-intro h1,
+.appfire-editorial h1 {
   font-size: 38px;
   line-height: 48px;
   font-weight: 700;
@@ -102,7 +102,7 @@
   margin: 0 0 14px;
   overflow-wrap: anywhere;
 }
-.appyn-app-intro h1 small {
+.appfire-app-intro h1 small {
   font-size: 20px;
   font-weight: 600;
   color: var(--arc-muted);
@@ -110,13 +110,13 @@
   vertical-align: 5px;
   line-height: 1.35;
 }
-.appyn-ident-badges {
+.appfire-ident-badges {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
 }
-.appyn-ident-badges a,
-.appyn-ident-badges span {
+.appfire-ident-badges a,
+.appfire-ident-badges span {
   padding: 2px 10px;
   border-radius: var(--arc-radius, 15px);
   background: var(--arc-accent);
@@ -125,15 +125,15 @@
   line-height: 18px;
   color: white;
 }
-.appyn-ident-badges span {
+.appfire-ident-badges span {
   background: var(--arc-mod, #bf5c29);
 }
-.appyn-short {
+.appfire-short {
   font-size: 13px;
   line-height: 21px;
   margin: 22px 0 6px;
 }
-.appyn-info {
+.appfire-info {
   display: grid;
   max-width: 700px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -141,23 +141,23 @@
   line-height: 18px;
   margin: 0;
 }
-.appyn-info > div {
+.appfire-info > div {
   padding: 8px 10px 0 0;
 }
-.appyn-info dd a:not(.appyn-store) {
+.appfire-info dd a:not(.appfire-store) {
   color: var(--arc-accent);
   text-decoration: underline;
 }
-.appyn-info dt {
+.appfire-info dt {
   font-weight: 700;
   color: var(--arc-ink);
 }
-.appyn-info dd {
+.appfire-info dd {
   margin: 0;
   color: var(--arc-ink);
   overflow-wrap: anywhere;
 }
-.appyn-store {
+.appfire-store {
   max-inline-size: 100%;
   display: inline-flex;
   align-items: center;
@@ -165,21 +165,21 @@
   color: var(--arc-muted) !important;
   font-size: 15px;
 }
-.appyn-store img {
+.appfire-store img {
   width: 120px;
   max-width: 100%;
   height: auto;
 }
-.appyn-store svg {
+.appfire-store svg {
   color: #59bd75;
 }
-.appyn-store:hover,
-.appyn-more-downloads:hover {
+.appfire-store:hover,
+.appfire-more-downloads:hover {
   text-decoration: underline;
 }
-.appyn-download-button,
-.appyn-action,
-.appyn-social-cta {
+.appfire-download-button,
+.appfire-action,
+.appfire-social-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -194,8 +194,8 @@
   padding: 9px 12px;
   line-height: 1.3;
 }
-.appyn-download-button,
-.appyn-social-cta {
+.appfire-download-button,
+.appfire-social-cta {
   position: relative;
   overflow: hidden;
   text-transform: uppercase;
@@ -206,7 +206,7 @@
   padding-inline-start: 36px;
   line-height: 1.35;
 }
-.appyn-cta-icon {
+.appfire-cta-icon {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -216,34 +216,34 @@
   font-size: 15px;
   background: #0001;
 }
-.appyn-download-button:hover,
-.appyn-action:not([aria-disabled="true"]):hover,
-.appyn-social-cta:hover {
+.appfire-download-button:hover,
+.appfire-action:not([aria-disabled="true"]):hover,
+.appfire-social-cta:hover {
   filter: brightness(1.12);
 }
-.appyn-social-cta.youtube {
+.appfire-social-cta.youtube {
   background: #a72322;
 }
-.appyn-more-downloads {
+.appfire-more-downloads {
   font-size: 12px;
 }
-.appyn-rating {
+.appfire-rating {
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
   margin-top: 6px;
 }
-.appyn-rating b {
+.appfire-rating b {
   font-size: 18px;
   color: var(--arc-accent);
 }
-.appyn-rating small {
+.appfire-rating small {
   display: block;
   font-size: 13px;
   margin-top: 4px;
   line-height: 18px;
 }
-.appyn-star-meter {
+.appfire-star-meter {
   display: inline-flex;
   position: relative;
   color: var(--arc-muted);
@@ -251,7 +251,7 @@
   letter-spacing: -1px;
   font-size: 15px;
 }
-.appyn-star-meter i {
+.appfire-star-meter i {
   position: absolute;
   inset: 0 auto 0 0;
   overflow: hidden;
@@ -259,13 +259,13 @@
   font-style: normal;
   color: var(--arc-stars, #ffc900);
 }
-.appyn-share {
+.appfire-share {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 20px 0 0;
 }
-.appyn-share a {
+.appfire-share a {
   background: var(--arc-paper);
   border-radius: var(--arc-radius, 20px);
   font-size: 11px;
@@ -278,38 +278,38 @@
   min-width: 104px;
   color: var(--arc-ink);
 }
-.appyn-share a > :first-child {
+.appfire-share a > :first-child {
   font-size: 15px;
 }
-.appyn-share b {
+.appfire-share b {
   line-height: 1;
   font-size: 15px;
 }
-.appyn-share a:hover {
+.appfire-share a:hover {
   box-shadow: inset 0 0 0 1px var(--arc-accent);
 }
-.appyn-share.brand-colors a {
+.appfire-share.brand-colors a {
   color: #fff;
 }
-.appyn-share.brand-colors [data-network="Facebook"] {
+.appfire-share.brand-colors [data-network="Facebook"] {
   background: #4267b2;
 }
-.appyn-share.brand-colors [data-network="Twitter"] {
+.appfire-share.brand-colors [data-network="Twitter"] {
   background: #272727;
 }
-.appyn-share.brand-colors [data-network="Pinterest"] {
+.appfire-share.brand-colors [data-network="Pinterest"] {
   background: #b51628;
 }
-.appyn-share.brand-colors [data-network="Telegram"] {
+.appfire-share.brand-colors [data-network="Telegram"] {
   background: #0877a7;
 }
-.appyn-share.brand-colors [data-network="Whatsapp"] {
+.appfire-share.brand-colors [data-network="Whatsapp"] {
   background: #197647;
 }
-.appyn-article-box {
+.appfire-article-box {
   margin-top: 20px;
 }
-.appyn-article-box > h2 {
+.appfire-article-box > h2 {
   position: relative;
   margin: 0;
   padding: 15px 25px;
@@ -320,7 +320,7 @@
   letter-spacing: normal;
   border-bottom: 1px solid var(--arc-line);
 }
-.appyn-article-box > h2::after {
+.appfire-article-box > h2::after {
   content: "";
   position: absolute;
   inset: auto auto -1px 25px;
@@ -329,52 +329,52 @@
   border-radius: var(--arc-radius);
   background: var(--arc-accent);
 }
-.appyn-box-content {
+.appfire-box-content {
   padding: 14px 25px 20px;
   font-size: 14px;
   line-height: 25px;
   overflow-wrap: anywhere;
 }
-.appyn-box-content p {
+.appfire-box-content p {
   margin: 0 0 10px;
 }
-.appyn-box-content p:last-child {
+.appfire-box-content p:last-child {
   margin-bottom: 0;
 }
-.appyn-box-content h3 {
+.appfire-box-content h3 {
   font-size: 19px;
   line-height: 1.3;
   margin-bottom: 15px;
 }
-.appyn-article-box .arc-prose,
-.appyn-editorial .arc-prose {
+.appfire-article-box .arc-prose,
+.appfire-editorial .arc-prose {
   max-width: none;
   font-size: 15px;
   color: var(--arc-ink);
 }
-.appyn-article-box .arc-prose h2,
-.appyn-editorial .arc-prose h2 {
+.appfire-article-box .arc-prose h2,
+.appfire-editorial .arc-prose h2 {
   font-size: 1.35rem;
   line-height: 1.35;
   letter-spacing: -0.02em;
   margin: 1.2em 0 0.5em;
 }
-.appyn-article-box .arc-prose a,
-.appyn-editorial .arc-prose a,
-.appyn-versions a {
+.appfire-article-box .arc-prose a,
+.appfire-editorial .arc-prose a,
+.appfire-versions a {
   color: var(--arc-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.appyn-description {
+.appfire-description {
   position: relative;
 }
-.appyn-description.clipped {
+.appfire-description.clipped {
   max-height: 245px;
   overflow: hidden;
   mask-image: linear-gradient(black 80%, transparent 100%);
 }
-.appyn-read-more {
+.appfire-read-more {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -384,7 +384,7 @@
   padding: 6px 0;
   font-weight: 700;
 }
-.appyn-article-box[id="app-download-links"] {
+.appfire-article-box[id="app-download-links"] {
   outline: none;
   scroll-margin-block-start: 12px;
 }
@@ -393,32 +393,32 @@
     scroll-behavior: smooth;
   }
 }
-.ap-site:has(> .ap-sticky) :is(.appyn-article-box[id], .arc-prose h2[id], .arc-prose h3[id]) {
+.ap-site:has(> .ap-sticky) :is(.appfire-article-box[id], .arc-prose h2[id], .arc-prose h3[id]) {
   scroll-margin-block-start: calc(var(--arc-masthead-height) + 16px);
 }
-.appyn-download-content {
+.appfire-download-content {
   padding: 15px 16px;
   border-radius: 12px;
   background: var(--arc-paper);
   background: color-mix(in srgb, var(--arc-panel) 95%, var(--arc-title));
 }
-.appyn-box-content > * + .appyn-download-content {
+.appfire-box-content > * + .appfire-download-content {
   margin-block-start: 20px;
 }
-.appyn-download-content .arc-prose > :first-child {
+.appfire-download-content .arc-prose > :first-child {
   margin-block-start: 0;
 }
-.appyn-download-content .arc-prose > :last-child {
+.appfire-download-content .arc-prose > :last-child {
   margin-block-end: 0;
 }
-.appyn-download-content ol {
+.appfire-download-content ol {
   padding-inline-start: 1.5em;
 }
-:where(#app-download-links) .appyn-action {
+:where(#app-download-links) .appfire-action {
   min-height: 36px;
   padding-inline: 14px 18px;
 }
-.appyn-website-download .appyn-action {
+.appfire-website-download .appfire-action {
   position: relative;
   overflow: hidden;
   max-inline-size: 100%;
@@ -429,64 +429,64 @@
   text-align: center;
   flex-wrap: wrap;
 }
-.appyn-download-label {
+.appfire-download-label {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.appyn-website-download .appyn-countdown {
+.appfire-website-download .appfire-countdown {
   padding: 0;
   background: transparent;
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
-.appyn-website-download .appyn-countdown.ring::before {
+.appfire-website-download .appfire-countdown.ring::before {
   border-color: #fff5;
   border-top-color: currentColor;
   margin: 0;
   margin-inline-end: 7px;
 }
 @media (scripting: none) {
-  .appyn-website-download noscript {
+  .appfire-website-download noscript {
     display: contents;
   }
-  .appyn-website-download:has(noscript a) > [aria-disabled="true"] {
+  .appfire-website-download:has(noscript a) > [aria-disabled="true"] {
     display: none;
   }
 }
-.appyn-website-download + :is(.appyn-download-panel, .appyn-action) {
+.appfire-website-download + :is(.appfire-download-panel, .appfire-action) {
   margin-block-start: 10px;
 }
-.appyn-file-links {
+.appfire-file-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 9px;
 }
-.appyn-file-links.center,
-.appyn-verification.center {
+.appfire-file-links.center,
+.appfire-verification.center {
   justify-content: center;
 }
-.appyn-file-links.column {
+.appfire-file-links.column {
   flex-direction: column;
   align-items: stretch;
 }
-.appyn-file-links.column a {
+.appfire-file-links.column a {
   text-align: center;
 }
-.appyn-multiline {
+.appfire-multiline {
   white-space: pre-line;
 }
-.appyn-verification {
+.appfire-verification {
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 13px;
   margin-top: 14px;
 }
-.appyn-verification svg {
+.appfire-verification svg {
   color: var(--arc-accent);
 }
-.appyn-countdown {
+.appfire-countdown {
   display: inline-flex;
   padding: 8px 10px;
   border-radius: var(--arc-radius);
@@ -494,7 +494,7 @@
   font-weight: 620;
   font-size: 14px;
 }
-.appyn-countdown.ring::before {
+.appfire-countdown.ring::before {
   content: "";
   width: 14px;
   height: 14px;
@@ -503,32 +503,32 @@
   border-radius: 50%;
   border: 2px solid var(--arc-line);
   border-top-color: var(--arc-accent);
-  animation: appyn-count 1s linear infinite;
+  animation: appfire-count 1s linear infinite;
 }
-@keyframes appyn-count {
+@keyframes appfire-count {
   to {
     transform: rotate(360deg);
   }
 }
-.appyn-versions {
+.appfire-versions {
   width: 100%;
   border-collapse: collapse;
   text-align: start;
 }
-.appyn-versions th,
-.appyn-versions td {
+.appfire-versions th,
+.appfire-versions td {
   padding: 7px 9px;
   border-bottom: 1px solid var(--arc-line);
 }
-.appyn-versions th {
+.appfire-versions th {
   font-weight: 600;
 }
-.appyn-related-grid {
+.appfire-related-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr));
   gap: 12px;
 }
-.appyn-related-grid a {
+.appfire-related-grid a {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -537,51 +537,51 @@
   padding: 9px;
   color: var(--arc-ink);
 }
-.appyn-related-grid img {
+.appfire-related-grid img {
   width: 48px;
   height: 48px;
   object-fit: cover;
   border-radius: min(10px, var(--arc-radius));
 }
-.appyn-related-grid span {
+.appfire-related-grid span {
   min-width: 0;
   line-height: 1.25;
 }
-.appyn-related-grid strong,
-.appyn-related-grid small {
+.appfire-related-grid strong,
+.appfire-related-grid small {
   display: block;
   overflow-wrap: anywhere;
 }
-.appyn-related-grid strong {
+.appfire-related-grid strong {
   font-size: 13px;
 }
-.appyn-related-grid small {
+.appfire-related-grid small {
   margin-top: 4px;
   font-size: 12px;
   color: var(--arc-muted);
 }
-.appyn-screens {
+.appfire-screens {
   display: flex;
   align-items: center;
   gap: 10px;
   overflow-x: auto;
   padding: 0 0 8px;
 }
-.appyn-screens button {
+.appfire-screens button {
   border: 0;
   padding: 0;
   flex: none;
   background: none;
   display: block;
 }
-.appyn-screens img {
+.appfire-screens img {
   display: block;
   max-width: 300px;
   height: 145px;
   border-radius: var(--arc-radius);
   object-fit: contain;
 }
-.appyn-lightbox {
+.appfire-lightbox {
   border: 0;
   padding: 12px;
   background: #171a22;
@@ -590,26 +590,26 @@
   max-width: 95vw;
   max-height: 96dvh;
 }
-.appyn-lightbox::backdrop {
+.appfire-lightbox::backdrop {
   background: #000d;
 }
-.appyn-lightbox > div {
+.appfire-lightbox > div {
   display: flex;
   justify-content: flex-end;
 }
-.appyn-lightbox img {
+.appfire-lightbox img {
   display: block;
   max-height: min(75dvh, calc(96dvh - 8rem));
   max-width: 85vw;
   object-fit: contain;
   margin: 5px auto;
 }
-.appyn-lightbox footer {
+.appfire-lightbox footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-.appyn-lightbox button {
+.appfire-lightbox button {
   color: white;
   border: 0;
   background: #ffffff20;
@@ -618,14 +618,14 @@
   padding: 6px;
   border-radius: 50%;
 }
-.appyn-player,
-.appyn-video-poster {
+.appfire-player,
+.appfire-video-poster {
   width: 100%;
   aspect-ratio: 16/9;
   display: block;
   border: 0;
 }
-.appyn-video-poster {
+.appfire-video-poster {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -635,7 +635,7 @@
   color: var(--arc-accent);
   border-radius: var(--arc-radius);
 }
-.appyn-return {
+.appfire-return {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -643,79 +643,79 @@
   margin: 0 0 10px;
   color: var(--arc-accent) !important;
 }
-.appyn-editorial {
+.appfire-editorial {
   padding: 22px 26px;
 }
-.appyn-editorial h1 {
+.appfire-editorial h1 {
   margin: 10px 0;
 }
-.appyn-byline {
+.appfire-byline {
   color: var(--arc-muted);
   font-size: 13px;
 }
-.appyn-blog-cover {
+.appfire-blog-cover {
   width: 100%;
   max-height: 340px;
   object-fit: cover;
   border-radius: var(--arc-radius);
 }
-.appyn-intro-copy {
+.appfire-intro-copy {
   font-size: 17px;
 }
 @container app-article (max-width: 720px) {
-  .appyn-app-intro {
+  .appfire-app-intro {
     padding: 16px;
     grid-template-columns: 124px minmax(0, 1fr);
     gap: 14px;
   }
-  .appyn-app-icon {
+  .appfire-app-icon {
     width: 124px;
     height: 124px;
   }
-  .appyn-info {
+  .appfire-info {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container app-article (max-width: 600px) {
-  .appyn-app-intro {
+  .appfire-app-intro {
     grid-template-columns: minmax(0, min(172px, 45%)) minmax(0, 1fr);
     grid-template-areas: "crumb crumb" "title title" "badges badges" "summary summary" "cover facts" "share share";
     gap: 0 10px;
     align-items: start;
     padding: 20px 10px 15px;
   }
-  .appyn-identity {
+  .appfire-identity {
     display: contents;
   }
-  .appyn-identity > .appyn-crumbs {
+  .appfire-identity > .appfire-crumbs {
     grid-area: crumb;
   }
-  .appyn-identity > h1 {
+  .appfire-identity > h1 {
     grid-area: title;
     font-size: 30px;
     line-height: 38px;
   }
-  .appyn-identity h1 small {
+  .appfire-identity h1 small {
     vertical-align: 3px;
   }
-  .appyn-ident-badges {
+  .appfire-ident-badges {
     grid-area: badges;
   }
-  .appyn-short {
+  .appfire-short {
     grid-area: summary;
     margin-bottom: 0;
   }
-  .appyn-cover-column {
+  .appfire-cover-column {
     grid-area: cover;
     margin-top: 16px;
     width: 100%;
   }
-  .appyn-app-icon {
+  .appfire-app-icon {
     width: 100%;
     height: auto;
     aspect-ratio: 1;
   }
-  .appyn-info {
+  .appfire-info {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
     grid-area: facts;
@@ -724,56 +724,56 @@
     margin: 16px 0 0;
     background: var(--arc-paper);
   }
-  .appyn-info > div {
+  .appfire-info > div {
     padding: 8px;
     border-bottom: 2px solid var(--arc-panel);
   }
-  .appyn-info > div:last-child {
+  .appfire-info > div:last-child {
     border-bottom-color: transparent;
   }
-  .appyn-share {
+  .appfire-share {
     grid-area: share;
     margin: 10px 0 0;
     gap: 2px;
   }
-  .appyn-share a {
+  .appfire-share a {
     flex: 1;
     min-width: 0;
     padding: 0;
   }
-  .appyn-share a span:not(:first-child) {
+  .appfire-share a span:not(:first-child) {
     display: none;
   }
-  .appyn-article-box > h2 {
+  .appfire-article-box > h2 {
     padding-inline: 10px;
   }
-  .appyn-article-box > h2::after {
+  .appfire-article-box > h2::after {
     inset-inline-start: 10px;
   }
-  .appyn-box-content,
-  .appyn-editorial {
+  .appfire-box-content,
+  .appfire-editorial {
     padding: 14px 10px 15px;
   }
-  .appyn-screens img {
+  .appfire-screens img {
     height: 115px;
     max-width: 230px;
   }
 }
 .ap-site[data-mode="dark"]
-  :is(.appyn-identity h1, .appyn-info dt, .appyn-article-box > h2) {
+  :is(.appfire-identity h1, .appfire-info dt, .appfire-article-box > h2) {
   color: var(--ap-title-color, #fff);
 }
 .ap-site[data-mode="dark"]
-  img:is([src$="/appyn-post-ad.webp"], [src$="/appyn-middle-ad.webp"]) {
+  img:is([src$="/appfire-post-ad.webp"], [src$="/appfire-middle-ad.webp"]) {
   filter: invert(0.9);
 }
-.ap-ad-header + .appyn-detail-wrap {
+.ap-ad-header + .appfire-detail-wrap {
   padding-top: 0;
 }
-.ap-masthead + .appyn-detail-wrap {
+.ap-masthead + .appfire-detail-wrap {
   padding-top: 20px;
 }
-.appyn-report-button {
+.appfire-report-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -784,7 +784,7 @@
   border: 0;
   font-size: 13px;
 }
-.appyn-feedback-dialog {
+.appfire-feedback-dialog {
   width: min(420px, 94vw);
   max-height: calc(100dvh - 1rem);
   overflow: auto;
@@ -796,51 +796,51 @@
   background: var(--arc-panel);
   text-align: start;
 }
-.appyn-feedback-dialog::backdrop {
+.appfire-feedback-dialog::backdrop {
   background: #11151cb3;
 }
-.appyn-feedback-dialog header {
+.appfire-feedback-dialog header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 0 0 16px;
 }
-.appyn-feedback-dialog header h2 {
+.appfire-feedback-dialog header h2 {
   font-size: 20px;
 }
-.appyn-feedback-dialog header button {
+.appfire-feedback-dialog header button {
   background: none;
   color: var(--arc-ink);
   border: 0;
 }
-.appyn-feedback-form {
+.appfire-feedback-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.appyn-feedback-form label,
-.appyn-feedback-form legend {
+.appfire-feedback-form label,
+.appfire-feedback-form legend {
   font-size: 14px;
   font-weight: 600;
 }
-.appyn-feedback-form label:not(.appyn-radio) {
+.appfire-feedback-form label:not(.appfire-radio) {
   display: grid;
   gap: 4px;
 }
-.appyn-feedback-form fieldset {
+.appfire-feedback-form fieldset {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.appyn-feedback-form .appyn-radio {
+.appfire-feedback-form .appfire-radio {
   display: flex;
   gap: 7px;
   align-items: center;
   font-weight: 400;
   margin: 4px 0;
 }
-.appyn-feedback-form :is(textarea, input:not([type="radio"])) {
+.appfire-feedback-form :is(textarea, input:not([type="radio"])) {
   width: 100%;
   padding: 9px 11px;
   background: var(--arc-paper);
@@ -849,35 +849,35 @@
   border-radius: min(6px, var(--arc-radius));
   font: inherit;
 }
-.appyn-feedback-form textarea {
+.appfire-feedback-form textarea {
   resize: vertical;
 }
-.appyn-feedback-form small {
+.appfire-feedback-form small {
   display: block;
   color: var(--arc-muted);
   margin: 5px 0;
 }
-.appyn-comments {
+.appfire-comments {
   list-style: none;
   padding: 0;
 }
-.appyn-comments li {
+.appfire-comments li {
   border-bottom: 1px solid var(--arc-line);
   padding: 10px 0;
 }
-.appyn-comments time {
+.appfire-comments time {
   font-size: 12px;
   color: var(--arc-muted);
 }
-.appyn-comments p {
+.appfire-comments p {
   white-space: pre-line;
 }
-.appyn-vote-buttons {
+.appfire-vote-buttons {
   position: absolute;
   inset: 0;
   display: flex;
 }
-.appyn-vote-buttons button {
+.appfire-vote-buttons button {
   flex: 1;
   width: 20%;
   height: 100%;
@@ -887,28 +887,28 @@
   color: inherit;
   cursor: pointer;
 }
-.appyn-vote-buttons button:focus-visible {
+.appfire-vote-buttons button:focus-visible {
   outline: 1px solid var(--arc-accent);
 }
-.appyn-vote-result {
+.appfire-vote-result {
   display: block;
   font-size: 12px;
   line-height: 16px;
 }
-.appyn-file-choice {
+.appfire-file-choice {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-.appyn-version-original {
+.appfire-version-original {
   display: block;
   font-size: 12px;
 }
-.appyn-editorial {
+.appfire-editorial {
   padding: 20px 25px;
 }
-.appyn-editorial h1 {
+.appfire-editorial h1 {
   position: relative;
   font-size: 27px;
   line-height: 37px;
@@ -916,7 +916,7 @@
   margin: 5px 0 12px;
   border-bottom: 1px solid var(--arc-line);
 }
-.appyn-editorial h1::after {
+.appfire-editorial h1::after {
   content: "";
   position: absolute;
   inset-inline-start: 0;
@@ -925,7 +925,7 @@
   width: 45px;
   background: var(--arc-accent);
 }
-.appyn-editorial .appyn-byline {
+.appfire-editorial .appfire-byline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -934,53 +934,53 @@
   color: var(--arc-muted);
   margin: 0;
 }
-.appyn-byline a {
+.appfire-byline a {
   color: inherit;
 }
-.appyn-editorial .appyn-share {
+.appfire-editorial .appfire-share {
   margin-top: 10px;
 }
-.appyn-editorial .appyn-intro-copy,
-.appyn-editorial .arc-prose {
+.appfire-editorial .appfire-intro-copy,
+.appfire-editorial .arc-prose {
   font-size: 14px;
   line-height: 25px;
 }
-.appyn-editorial .appyn-intro-copy {
+.appfire-editorial .appfire-intro-copy {
   margin: 12px 0;
 }
-.appyn-editorial .appyn-blog-cover {
+.appfire-editorial .appfire-blog-cover {
   display: block;
   max-height: none;
   border-radius: 0;
   margin-bottom: 14px;
 }
-.ap-site[data-mode="dark"] .appyn-editorial h1 {
+.ap-site[data-mode="dark"] .appfire-editorial h1 {
   color: #fff;
 }
 @container app-article (max-width: 600px) {
-  .appyn-editorial {
+  .appfire-editorial {
     padding: 20px 10px 15px;
   }
 }
-.appyn-latest-button {
+.appfire-latest-button {
   background: #df3e3e;
 }
 
 @media (pointer: coarse) {
-  .appyn-star-meter:has(.appyn-vote-buttons) {
+  .appfire-star-meter:has(.appfire-vote-buttons) {
     font-size: clamp(19px, 5.75cqi, 22px);
     letter-spacing: 0.1em;
     line-height: 44px;
   }
-  .appyn-share a,
-  .appyn-report-button,
-  .appyn-download-button,
-  .appyn-social-cta,
-  .appyn-action {
+  .appfire-share a,
+  .appfire-report-button,
+  .appfire-download-button,
+  .appfire-social-cta,
+  .appfire-action {
     min-height: 44px;
   }
-  .appyn-lightbox button,
-  .appyn-feedback-dialog header button {
+  .appfire-lightbox button,
+  .appfire-feedback-dialog header button {
     min-width: 44px;
     min-height: 44px;
   }

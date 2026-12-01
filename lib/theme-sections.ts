@@ -1,4 +1,4 @@
-import type { AppynOptions, ThemeLabel } from "./types";
+import type { AppfireOptions, ThemeLabel } from "./types";
 
 export const themeSectionNames = {
   topRated: "Top rated apps",
@@ -24,7 +24,7 @@ export const defaultThemeLabels: Record<ThemeLabel, string> = {
 };
 
 export function themeSectionEnabled(
-  options: Pick<AppynOptions, "removedThemeSections">,
+  options: Pick<AppfireOptions, "removedThemeSections">,
   key: ThemeLabel,
 ) {
   return !options.removedThemeSections?.includes(key);

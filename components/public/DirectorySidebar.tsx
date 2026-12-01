@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { categoryKey, resolvedCategoryNames } from "@/lib/categories";
 import { getPostSidebarWidgets, postWidgetTitle } from "@/lib/post-sidebar";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import type {
   PostSidebarKind,
   Site,
@@ -53,7 +53,7 @@ export function sidebarContent({
   blog = false,
   tagsOverride,
 }: Props) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const isBlog = postKind ? postKind === "blog" : blog;
   // Directory and standalone-page sidebars retain their original presets.
   const widgets = getPostSidebarWidgets(

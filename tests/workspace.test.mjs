@@ -478,25 +478,30 @@ test("Appfire branding applies to fresh and existing starters while preserving c
   const { base, dir } = await testServer(t);
   const workspace = async () => (await (await fetch(base + "/api/workspace")).json());
   const { sites, entries } = await workspace();
-  const demo = sites.find((site) => site.theme.appyn.referenceCatalog);
+  const demo = sites.find((site) => site.theme.appfire.referenceCatalog);
   const custom = sites.find((site) => site.id !== demo.id);
   assert.equal(demo.theme.name, "Appfire");
   assert.equal(custom.theme.name, "Appfire");
   assert.match(demo.theme.heroTitle, /Appfire/);
-  assert.match(demo.theme.appyn.footerText, /Appfire/);
-  assert.equal(demo.theme.appyn.logo, "/artwork/appfire-logo.png");
-  assert.equal((await fetch(base + demo.theme.appyn.logo, { method: "HEAD" })).status, 200);
+  assert.match(demo.theme.appfire.footerText, /Appfire/);
+  assert.equal(demo.theme.appfire.logo, "/artwork/appfire-logo.png");
+  assert.equal((await fetch(base + demo.theme.appfire.logo, { method: "HEAD" })).status, 200);
 
+  const app = entries.find((entry) => entry.siteId === demo.id && entry.id === "appfire-pubg-mobile");
+  assert.ok(app);
+  const historicalApp = { ...app, id: "appyn-pubg-mobile", coverImage: app.coverImage.replace("appfire-catalog", "appyn-catalog") };
   const legacy = structuredClone(demo);
   legacy.theme.name = "Appyn";
   legacy.theme.heroTitle = "Theme Appyn for Android Apps";
+  legacy.theme.appyn = legacy.theme.appfire;
+  delete legacy.theme.appfire;
   Object.assign(legacy.theme.appyn, {
     logo: "/artwork/appyn-logo.png", footerLogo: "/artwork/appyn-logo.png",
     footerText: "© Copyright 2025 - Appyn Theme", amp: true,
   });
   custom.theme.name = "My Appyn edition";
   custom.theme.heroTitle = "From the Appyn desk";
-  Object.assign(custom.theme.appyn, {
+  Object.assign(custom.theme.appfire, {
     referenceCatalog: true, logo: "/my-logo.png", footerText: "An Appyn fan site",
     footerCreditUrl: "https://example.org/team",
   });
@@ -505,19 +510,37 @@ test("Appfire branding applies to fresh and existing starters while preserving c
   try {
     db.prepare("UPDATE state SET value = json_set(value, '$.sites', json(?)) WHERE id = 1")
       .run(JSON.stringify([legacy, custom]));
+    db.prepare("UPDATE state SET value = json_set(value, '$.entries', json(?)) WHERE id = 1")
+      .run(JSON.stringify(entries.map((entry) => entry === app ? historicalApp : entry)));
   } finally {
     db.close();
   }
-  const restored = (await workspace()).sites;
+  const { sites: restored, entries: restoredEntries } = await workspace();
+  assert.equal(restoredEntries.find((entry) => entry.id === historicalApp.id).coverImage, app.coverImage);
   const theme = restored.find((site) => site.id === demo.id).theme;
+  assert.equal(Object.hasOwn(theme, "appyn"), false);
   assert.equal(theme.name, demo.theme.name);
   assert.equal(theme.heroTitle, demo.theme.heroTitle);
-  assert.equal(theme.appyn.footerText, demo.theme.appyn.footerText);
-  assert.equal(theme.appyn.logo, demo.theme.appyn.logo);
-  assert.equal(theme.appyn.footerLogo, demo.theme.appyn.logo);
+  assert.equal(theme.appfire.footerText, demo.theme.appfire.footerText);
+  assert.equal(theme.appfire.logo, demo.theme.appfire.logo);
+  assert.equal(theme.appfire.footerLogo, demo.theme.appfire.logo);
   assert.deepEqual(restored.find((site) => site.id === custom.id).theme, custom.theme);
 
-  const app = entries.find((entry) => entry.siteId === demo.id && entry.status === "published" && entry.postKind === "app");
+  const demoSearch = await fetch(base + "/appfire?s=minecraft", { redirect: "manual" });
+  const bookmarkedSearch = await fetch(base + "/appyn?s=minecraft", { redirect: "manual" });
+  assert.equal(demoSearch.status, 307);
+  assert.match(demoSearch.headers.get("location"), /minecraft/);
+  assert.equal(bookmarkedSearch.headers.get("location"), demoSearch.headers.get("location"));
+
+  const homepage = await (await fetch(base + "/sites/" + demo.slug)).text();
+  const featured = homepage.match(/<div class="ap-feature-strip"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.ok(featured.includes('href="/sites/' + demo.slug + "/" + app.slug + '"'));
+  assert.doesNotMatch(featured, /src="\/artwork\/appyn-/);
+  const detail = await fetch(base + "/sites/" + demo.slug + "/" + app.slug);
+  const markup = await detail.text();
+  assert.equal(detail.status, 200);
+  assert.match(markup, /class="[^"]*\bappfire-app-intro\b/);
+  assert.doesNotMatch(markup, /class="[^"]*\bappyn-/i);
   for (const suffix of ["", "/" + app.slug + "/amp"]) {
     const response = await fetch(base + "/sites/" + demo.slug + suffix);
     assert.equal(response.status, 200);
@@ -632,9 +655,12 @@ test(
     );
 
     await t.test("upload receipts and HTTP cache validation", async () => {
-      const artwork = await fetch(base + "/artwork/appyn-catalog/005b2714f0290c3830.png", { method: "HEAD" });
+      const artwork = await fetch(base + "/artwork/appfire-catalog/005b2714f0290c3830.png", { method: "HEAD" });
       assert.equal(artwork.status, 200);
       assert.match(artwork.headers.get("cache-control") ?? "", /max-age=86400/);
+      const oldArtwork = await fetch(base + "/artwork/appyn-catalog/005b2714f0290c3830.png", { method: "HEAD", redirect: "manual" });
+      assert.equal(oldArtwork.status, 308);
+      assert.equal(new URL(oldArtwork.headers.get("location"), base).href, artwork.url);
       const pixels = await sharp({
         create: { width: 4, height: 4, channels: 3, background: "#e85d26" },
       })
@@ -676,7 +702,7 @@ test(
       const other = sites.find((site) => site.id === second.id);
       const setLogo = (site, footerLogo) => write({
         action: "saveSite",
-        site: { ...site, theme: { ...site.theme, appyn: { ...site.theme.appyn, footerLogo } } },
+        site: { ...site, theme: { ...site.theme, appfire: { ...site.theme.appfire, footerLogo } } },
         expectedRevision: site.revision ?? null,
       });
       const deleteImage = () => write({ action: "deleteMedia", siteId: first.id, id: image.asset.id });
@@ -684,7 +710,7 @@ test(
       const withLogo = await setLogo(owner, image.asset.url);
       assert.equal(withLogo.status, 200);
       assert.equal((await deleteImage()).status, 409);
-      assert.equal((await setLogo((await withLogo.json()).site, owner.theme.appyn.footerLogo ?? "")).status, 200);
+      assert.equal((await setLogo((await withLogo.json()).site, owner.theme.appfire.footerLogo ?? "")).status, 200);
       assert.equal((await deleteImage()).status, 200);
       assert.equal(
         (
@@ -736,7 +762,7 @@ test(
       for (const [headerSearch, singleSubheader] of [[true, false], [false, false], [false, true]]) {
         const theme = {
           ...site.theme,
-          appyn: { ...site.theme.appyn, amp: true, headerSearch, singleSubheader },
+          appfire: { ...site.theme.appfire, amp: true, headerSearch, singleSubheader },
         };
         const saved = await write({
           action: "saveSite",
@@ -761,13 +787,13 @@ test(
     await t.test("page widths persist per website and apply to the reader and AMP", async () => {
       const siteId = first.id;
       let site = (await (await fetch(url)).json()).sites.find((item) => item.id === siteId);
-      const original = site.theme.appyn;
-      const otherWidth = second.theme.appyn.width;
+      const original = site.theme.appfire;
+      const otherWidth = second.theme.appfire.width;
       const root = base + "/sites/" + site.slug;
       const app = snapshot.entries.find((entry) => entry.siteId === siteId && entry.status === "published" && entry.postKind === "app");
       const save = async (options) => {
         const response = await write({
-          action: "saveSite", site: { ...site, theme: { ...site.theme, appyn: options } },
+          action: "saveSite", site: { ...site, theme: { ...site.theme, appfire: options } },
           expectedRevision: site.revision ?? null,
         });
         assert.equal(response.status, 200);
@@ -775,11 +801,11 @@ test(
       };
       for (const width of ["fixed", "full", "container", "container-lg", "container-xl", "container-xxl", "container-md"]) {
         await save({ ...original, amp: true, width });
-        assert.equal(site.theme.appyn.width, width);
+        assert.equal(site.theme.appfire.width, width);
       }
       const saved = await (await fetch(url)).json();
-      assert.equal(saved.sites.find((item) => item.id === siteId).theme.appyn.width, "container-md");
-      assert.equal(saved.sites.find((item) => item.id === second.id).theme.appyn.width, otherWidth);
+      assert.equal(saved.sites.find((item) => item.id === siteId).theme.appfire.width, "container-md");
+      assert.equal(saved.sites.find((item) => item.id === second.id).theme.appfire.width, otherWidth);
       const home = await (await fetch(root)).text();
       assert.match(home, /data-page-width="container-md"/);
       const amp = await (await fetch(root + "/" + app.slug + "/amp")).text();
@@ -792,7 +818,7 @@ test(
     await t.test("footer edits persist across public pages and stay scoped to one site", async () => {
       const workspace = await (await fetch(url)).json();
       let site = workspace.sites.find((item) => item.id === first.id);
-      const original = site.theme.appyn;
+      const original = site.theme.appfire;
       const apps = workspace.entries.filter(
         (entry) => entry.siteId === site.id && entry.status === "published" && entry.postKind === "app",
       );
@@ -809,7 +835,7 @@ test(
       async function saveFooter(options) {
         const response = await write({
           action: "saveSite",
-          site: { ...site, theme: { ...site.theme, appyn: options } },
+          site: { ...site, theme: { ...site.theme, appfire: options } },
           expectedRevision: site.revision ?? null,
         });
         assert.equal(response.status, 200);
@@ -832,7 +858,7 @@ test(
       };
       await saveFooter(options);
       const reloaded = await (await fetch(url)).json();
-      assert.deepEqual(reloaded.sites.find((item) => item.id === site.id).theme.appyn.footerColumns, columns);
+      assert.deepEqual(reloaded.sites.find((item) => item.id === site.id).theme.appfire.footerColumns, columns);
       for (const path of [root, root + "?category=" + encodeURIComponent(detail.category), root + "/" + detail.slug]) {
         const footer = await footerAt(path);
         assert.match(footer, /From the editors[\s\S]*Fresh picks every Friday\.[\s\S]*Staff picks/);
@@ -879,7 +905,7 @@ test(
       async function save(options) {
         const response = await write({
           action: "saveSite",
-          site: { ...site, theme: { ...site.theme, appyn: { ...site.theme.appyn, ...options } } },
+          site: { ...site, theme: { ...site.theme, appfire: { ...site.theme.appfire, ...options } } },
           expectedRevision: site.revision ?? null,
         });
         assert.equal(response.status, 200);
@@ -905,8 +931,8 @@ test(
       // Older clients can update the other menu locations without sending the header flag.
       await save({ showHeaderMenu: undefined, mobileMenu: false, showFooterLinks: false });
       const reloaded = await readSite();
-      assert.equal(reloaded.theme.appyn.showHeaderMenu, false);
-      assert.deepEqual(reloaded.theme.appyn.menus, menus);
+      assert.equal(reloaded.theme.appfire.showHeaderMenu, false);
+      assert.deepEqual(reloaded.theme.appfire.menus, menus);
       const hidden = await markup();
       for (const pattern of [main, mobile, footer, /ap-has-bottom/]) assert.doesNotMatch(hidden, pattern);
       assert.doesNotMatch(await markup(root + "/" + app.slug + "/amp"), footer);
@@ -925,12 +951,12 @@ test(
       const page = published.find((entry) => entry.type === "page");
       const blog = published.find((entry) => entry.postKind === "blog");
       const slots = ["header", "single", "singleMiddle", "sidebar", "footer"];
-      const ads = { ...site.theme.appyn.ads };
+      const ads = { ...site.theme.appfire.ads };
       for (const slot of slots) {
-        ads[slot] = { desktop: "/artwork/appyn-demo-ad.webp", mobile: "", alt: "Test placement " + slot, url: "" };
+        ads[slot] = { desktop: "/artwork/appfire-demo-ad.webp", mobile: "", alt: "Test placement " + slot, url: "" };
       }
-      const appyn = { ...site.theme.appyn, ads, amp: true, singleSidebar: "right" };
-      const saved = await write({ action: "saveSite", site: { ...site, theme: { ...site.theme, appyn } }, expectedRevision: site.revision });
+      const appfire = { ...site.theme.appfire, ads, amp: true, singleSidebar: "right" };
+      const saved = await write({ action: "saveSite", site: { ...site, theme: { ...site.theme, appfire } }, expectedRevision: site.revision });
       assert.equal(saved.status, 200);
 
       async function checkAds(path, expected) {

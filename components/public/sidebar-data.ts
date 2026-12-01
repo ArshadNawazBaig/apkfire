@@ -1,4 +1,5 @@
-import type { AppynOptions, PostSidebarWidget } from "@/lib/types";
+import type { AppfireOptions, PostSidebarWidget } from "@/lib/types";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
 import type { EntrySummary } from "./paths";
 import {
   authoredApp,
@@ -9,7 +10,7 @@ import {
 function orderedSidebarApps(
   apps: EntrySummary[],
   widget: PostSidebarWidget,
-  options: AppynOptions,
+  options: AppfireOptions,
   post: boolean
 ): EntrySummary[] {
   const { kind } = widget;
@@ -34,15 +35,15 @@ function orderedSidebarApps(
     .sort(
       (a, b) =>
         (b.game?.[metric] ?? 0) - (a.game?.[metric] ?? 0) ||
-        (position.get(a.id) ?? preset.length) -
-          (position.get(b.id) ?? preset.length)
+        (position.get(canonicalReferenceId(a.id)) ?? preset.length) -
+          (position.get(canonicalReferenceId(b.id)) ?? preset.length)
     );
 }
 
 export function sidebarApps(
   apps: EntrySummary[],
   widget: PostSidebarWidget,
-  options: AppynOptions,
+  options: AppfireOptions,
   post: boolean
 ) {
   const limit =
@@ -51,7 +52,7 @@ export function sidebarApps(
 }
 
 export function sidebarTags(
-  options: AppynOptions,
+  options: AppfireOptions,
   published: EntrySummary[],
   apps: EntrySummary[],
   post: boolean

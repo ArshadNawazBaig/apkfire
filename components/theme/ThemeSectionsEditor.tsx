@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Pencil, Trash2 } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
-import type { AppynOptions, ThemeLabel } from "@/lib/types";
+import type { AppfireOptions, ThemeLabel } from "@/lib/types";
 import { themeSectionKeys, themeSectionNames } from "@/lib/theme-sections";
 import { Setting } from "./PanelFields";
 
@@ -11,8 +11,8 @@ export function ThemeSectionsEditor({
   options,
   onChange,
 }: {
-  options: AppynOptions;
-  onChange: (patch: Partial<AppynOptions>) => void;
+  options: AppfireOptions;
+  onChange: (patch: Partial<AppfireOptions>) => void;
 }) {
   const [editing, setEditing] = useState<ThemeLabel | null>(null);
   const [restoreChoice, setRestoreChoice] = useState<ThemeLabel | null>(null);

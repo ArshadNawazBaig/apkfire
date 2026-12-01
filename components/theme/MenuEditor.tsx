@@ -9,7 +9,7 @@ import { validMenuStructure } from "@/lib/menu-structure";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type {
-  AppynOptions,
+  AppfireOptions,
   Entry,
   Site,
   MenuItem,
@@ -34,8 +34,8 @@ export function MenuEditor({
   location,
 }: {
   site: Site;
-  options: AppynOptions;
-  onChange: (patch: Partial<AppynOptions>) => void;
+  options: AppfireOptions;
+  onChange: (patch: Partial<AppfireOptions>) => void;
   entries: Entry[];
   location?: MenuLocation;
 }) {
@@ -122,7 +122,7 @@ export function MenuEditor({
           : hiddenCount
           ? "This location has no visible links."
           : place === "footer"
-          ? (site.theme.appyn?.referenceCatalog
+          ? (site.theme.appfire?.referenceCatalog
             ? "Your published pages supply the footer links until you add a custom link."
             : "Your site navigation and published pages supply the footer links until you add a custom link.")
           : "This location uses the website’s automatic navigation."}

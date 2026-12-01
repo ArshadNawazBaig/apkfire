@@ -49,8 +49,10 @@ function rewriteUploads(record, siteId, urls, onReference) {
       for (const item of block.downloadContent ?? []) replaceField(item, "url", "downloads");
     }
   }
-  const theme = output.theme?.appyn;
+  const theme = output.theme?.appfire ?? output.theme?.appyn;
   if (theme) {
+    output.theme.appfire = theme;
+    delete output.theme.appyn;
     replaceField(theme, "logo", "branding");
     replaceField(theme, "footerLogo", "branding");
     replaceField(theme, "favicon", "branding");

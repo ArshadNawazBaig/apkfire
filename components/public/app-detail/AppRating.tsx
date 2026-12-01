@@ -69,16 +69,16 @@ export function AppRating({ game, siteId, entryId, interactive }: Props) {
   }
   if (!interactive && game.rating === undefined) return null;
   return (
-    <div className="appyn-rating">
+    <div className="appfire-rating">
       <div>
-        <span className="appyn-star-meter" onMouseLeave={() => setHover(null)}>
+        <span className="appfire-star-meter" onMouseLeave={() => setHover(null)}>
           <span aria-hidden>★★★★★</span>
           <i aria-hidden style={{ width: (hover ?? score) * 20 + "%" }}>
             ★★★★★
           </i>
           {interactive && (
             <span
-              className="appyn-vote-buttons"
+              className="appfire-vote-buttons"
               role="group"
               aria-label="Rate this app"
             >
@@ -101,7 +101,7 @@ export function AppRating({ game, siteId, entryId, interactive }: Props) {
       </div>
       <small>Votes: {votes.toLocaleString("en-US")}</small>
       {message && (
-        <span className="appyn-vote-result" role="status">
+        <span className="appfire-vote-result" role="status">
           {message}
         </span>
       )}

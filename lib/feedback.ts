@@ -150,7 +150,7 @@ export async function addFeedback(
   try {
     if (input.kind === "report") {
       const { rows } = await neonPool().query(
-        "SELECT payload#>>'{theme,appyn,publishing,recaptchaReports}' AS enabled FROM public.studio_sites WHERE id=$1",
+        "SELECT public.studio_theme_options(payload)#>>'{publishing,recaptchaReports}' AS enabled FROM public.studio_sites WHERE id=$1",
         [input.siteId],
       );
       if (rows[0]?.enabled === "true") {

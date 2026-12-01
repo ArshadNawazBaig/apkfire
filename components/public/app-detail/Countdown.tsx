@@ -26,7 +26,7 @@ export function Countdown({
     return () => window.clearInterval(tick);
   }, [seconds, onDone]);
   return (
-    <span className={"appyn-countdown" + (ring ? " ring" : "")} role="status">
+    <span className={"appfire-countdown" + (ring ? " ring" : "")} role="status">
       {redirect ? "Opening link in" : "Available in"} {remaining}s
     </span>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {notFound} from "next/navigation";
 import { articleCatalog } from "../article-catalog";
 import { ArticlePage } from "@/components/public/ArticlePage";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { entryPath } from "@/components/public/paths";
 import {
   PublicSchema,
@@ -39,7 +39,7 @@ export default async function PublicEntry({ params, searchParams }: Props) {
   if(download && (data.entry.type!=="post" || data.entry.postKind==="blog" || !data.entry.blocks.some(b=>b.type==="game")))notFound();
   return (
     <>
-      {!download && getAppynOptions(data.site.theme).amp && (
+      {!download && getAppfireOptions(data.site.theme).amp && (
         <link
           rel="amphtml"
           href={

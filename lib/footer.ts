@@ -1,12 +1,12 @@
 import { themeSectionEnabled } from "./theme-sections";
 import { DEFAULT_THEME_NAME, referenceBranding } from "./theme-defaults";
-import type { AppynOptions, FooterColumn } from "./types";
+import type { AppfireOptions, FooterColumn } from "./types";
 
 export const footerColumnKinds = [
   "latest", "mostViewed", "categories", "selectedApps", "text", "about", "links",
 ] as const;
 
-export function footerCredit(options: AppynOptions, siteName: string) {
+export function footerCredit(options: AppfireOptions, siteName: string) {
   const text = options.footerText || siteName;
   const demoCredit = options.referenceCatalog && text === referenceBranding.footerText;
   const url = options.footerCreditUrl ?? "";
@@ -17,7 +17,7 @@ export function footerCredit(options: AppynOptions, siteName: string) {
   };
 }
 
-export function getFooterColumns(options: AppynOptions): FooterColumn[] {
+export function getFooterColumns(options: AppfireOptions): FooterColumn[] {
   if (options.footerColumns !== undefined) return options.footerColumns;
   if (!options.referenceCatalog) {
     return [{ kind: "about" }, { kind: "categories" }, { kind: "links" }];
@@ -28,7 +28,7 @@ export function getFooterColumns(options: AppynOptions): FooterColumn[] {
   return columns;
 }
 
-export function footerColumnTitle(column: FooterColumn, options: AppynOptions, siteName: string) {
+export function footerColumnTitle(column: FooterColumn, options: AppfireOptions, siteName: string) {
   const titles = {
     latest: options.labels.latest,
     mostViewed: "Most viewed Apps",

@@ -25,13 +25,13 @@ export const findReaderSite = cache(async (slug: string) => {
   const connected = neonConfigured();
   const hostname = record.hostname;
   const theme = record.site.theme;
-  const options = theme.appyn;
+  const options = theme.appfire;
   const covers = options?.covers.filter(Boolean).slice(0, 5) ?? [];
   // Publisher-only import settings and file-server URL templates stay on the server.
   const publishing = publishingOptions(options?.publishing);
   const publicTheme = options ? {
     ...theme,
-    appyn: {
+    appfire: {
       ...options,
       publishing: publishingOptions({
         shortLinks: publishing.shortLinks,

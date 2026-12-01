@@ -1,5 +1,6 @@
-import { referenceOrder, referenceEntryIds } from "@/lib/appyn-reference-order";
-export { referenceMenu } from "@/lib/appyn-reference-menu";
+import { referenceOrder, referenceEntryIds } from "@/lib/appfire-reference-order";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
+export { referenceMenu } from "@/lib/appfire-reference-menu";
 import type { EntrySummary } from "./paths";
 
 export { referenceOrder };
@@ -8,9 +9,10 @@ export function entriesInOrder(
   entries: EntrySummary[],
   ids: readonly string[],
 ) {
-  const available = new Map(entries.map((e) => [e.id, e]));
+  const available = new Map(entries.map((entry) => [entry.id, entry]));
+  const byReference = new Map(entries.map((entry) => [canonicalReferenceId(entry.id), entry]));
   return ids.flatMap((id) => {
-    const entry = available.get(id);
+    const entry = available.get(id) ?? byReference.get(canonicalReferenceId(id));
     return entry ? [entry] : [];
   });
 }
@@ -23,9 +25,9 @@ const sampleIds = new Set([
   "brawl-stars",
   "stardew-valley",
   "among-us",
-  "appyn-hill-climb-racing",
-  "appyn-pokemon-go",
+  "appfire-hill-climb-racing",
+  "appfire-pokemon-go",
 ]);
 export function authoredApp(entry: EntrySummary) {
-  return !sampleIds.has(entry.id);
+  return !sampleIds.has(canonicalReferenceId(entry.id));
 }

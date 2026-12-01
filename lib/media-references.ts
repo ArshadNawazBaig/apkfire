@@ -17,7 +17,7 @@ export function entryImages(entry: Entry): string[] {
 }
 
 export function themeImages(site: Site): string[] {
-  const theme = site.theme.appyn;
+  const theme = site.theme.appfire;
   if (!theme) return [];
   return [
     theme.logo,

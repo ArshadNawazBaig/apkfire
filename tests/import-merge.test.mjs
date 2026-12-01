@@ -181,7 +181,7 @@ test("an additive local import preserves online data and is atomic and repeatabl
     assert.deepEqual(after.studio_sites.find((s) => s.id === live.id), before.studio_sites[0]);
     assert.deepEqual(after.studio_entries.find((e) => e.site_id === live.id), before.studio_entries[0]);
     const copy = after.studio_sites.find((s) => s.slug === "live-local");
-    assert.equal(copy.payload.theme.appyn.menus.footer[0].url, "/sites/live-local/intro");
+    assert.equal(copy.payload.theme.appfire.menus.footer[0].url, "/sites/live-local/intro");
     assert.equal(after.feedback.length, 2);
     assert.deepEqual(after.feedback.find((f) => f.id === feedbackId), before.feedback[0]);
     assert.equal(after.feedback.find((f) => f.message === "Local comment").site_id, copy.id);

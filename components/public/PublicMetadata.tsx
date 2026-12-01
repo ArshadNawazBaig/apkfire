@@ -4,7 +4,7 @@ import { plainInlineText } from "@/lib/inline-format";
 import { softwareCategory } from "@/lib/software-category";
 import type { Metadata } from "next";
 import type { Entry, Site } from "@/lib/types";
-import { getAppynOptions, entryKind } from "@/lib/theme-defaults";
+import { getAppfireOptions, entryKind } from "@/lib/theme-defaults";
 import { gameStoreUrl } from "./GameDetails";
 import { type EntrySummary, entryPath, platformSitePath, sitePath } from "./paths";
 
@@ -56,7 +56,7 @@ export function siteMetadata(
   const description =
     entry?.seo.description || entry?.excerpt || site.description;
   const url = canonicalFor(site, entry);
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const image = entry?.coverImage || siteImage || options.covers[0];
   const images = image ? [publicUrl(site, image)] : [];
   const article = entry?.type === "post";
@@ -112,7 +112,7 @@ export function schemaGraph(
   sourceEntry?: Entry,
   collection?: Collection,
 ) {
-  const entry = sourceEntry && withCategory(site.theme.appyn, sourceEntry);
+  const entry = sourceEntry && withCategory(site.theme.appfire, sourceEntry);
   const home = canonicalFor(site);
   const url = canonicalFor(site, entry);
   const organization = {
@@ -156,7 +156,7 @@ export function schemaGraph(
       },
     ];
   }
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const kind = entryKind(entry);
   const hasDescription =
     entry.type !== "post" || kind !== "app" || !entry.blocks.some((block) => block.type === "game") || options.sections.includes("description");

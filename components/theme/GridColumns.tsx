@@ -1,12 +1,12 @@
 "use client";
 
 import { Monitor, Smartphone } from "lucide-react";
-import type { AppynOptions } from "@/lib/types";
+import type { AppfireOptions } from "@/lib/types";
 import { gridColumns } from "@/lib/theme-defaults";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Setting } from "./PanelFields";
 
-type Columns = Pick<AppynOptions, "desktopColumns" | "mobileColumns">;
+type Columns = Pick<AppfireOptions, "desktopColumns" | "mobileColumns">;
 
 const devices = [
   {

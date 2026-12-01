@@ -7,7 +7,7 @@ import {
   versionKey,
 } from "@/components/public/app-detail/app-links";
 import { articleCatalog } from "../../../article-catalog";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { loadEntry } from "../../../get-site";
 export const dynamic = "force-dynamic";
 type Props = {
@@ -33,7 +33,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
     title,
     alternates: { canonical: url },
     robots: {
-      index: !entry.seo.noindex && !getAppynOptions(site.theme).noindexVersions,
+      index: !entry.seo.noindex && !getAppfireOptions(site.theme).noindexVersions,
       follow: true,
     },
     openGraph: { title, url, siteName: site.name, type: "website" },

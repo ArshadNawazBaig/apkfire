@@ -1,3 +1,4 @@
+import { withCurrentArtwork } from "./theme-compatibility";
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
@@ -70,6 +71,7 @@ export function readLocal(): Workspace {
     ...state,
     sites: state.sites.map(normalizeSite),
     entries: state.entries.map(enrichDemoEntry),
+    media: state.media.map(withCurrentArtwork),
   };
 }
 
@@ -213,7 +215,7 @@ export function localMutation(change: Mutation) {
         );
       }
       requireLocalMedia(state, entry.siteId, entryImages(entry));
-      const assigned = assignEntryCategory(entry, previous, site.theme.appyn?.categoryChanges);
+      const assigned = assignEntryCategory(entry, previous, site.theme.appfire?.categoryChanges);
       const saved = timestampEntry(assigned, previous);
       state.entries = [
         saved,

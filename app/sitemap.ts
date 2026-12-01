@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPublicSites, getSitemapEntries } from "@/lib/public-catalog";
 import { canonicalFor, publicUrl } from "@/components/public/PublicMetadata";
 import { findReaderSite, requestSiteBinding } from "./sites/[site]/get-site";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import {
   categoryKey,
   resolvedCategoryNames,
@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       archives.push(directoryPath(site, { section: "blog" }));
     const populated = new Set(
       resolvedCategoryNames(
-        site.theme.appyn,
+        site.theme.appfire,
         games.flatMap((entry) => [entry.category, ...(entry.tags ?? [])]),
       ).map(categoryKey),
     );
@@ -56,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (
           entry.type === "post" &&
           entry.postKind === "app" &&
-          !getAppynOptions(site.theme).noindexVersions
+          !getAppfireOptions(site.theme).noindexVersions
         ) {
           const history = entry.versions ?? [];
           history.forEach((release) =>

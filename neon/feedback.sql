@@ -8,7 +8,7 @@ language sql stable set search_path='' as $$
     join public.studio_entries e on (e.site_id,e.id)=(f.site_id,f.entry_id)
     join public.studio_sites s on s.id=f.site_id
     where f.site_id=target_site and f.entry_id=target_entry and e.status='published'
-      and coalesce(s.payload#>>'{theme,appyn,comments}','native')='native'
+      and coalesce(public.studio_theme_options(s.payload)->>'comments','native')='native'
       and f.kind='comment' and f.status='approved'
     order by f.created_at desc,f.id limit 50;
 $$;
@@ -24,7 +24,7 @@ begin
        or length(trim(reader_message)) not between 1 and 2000 or reader_fingerprint is null or reader_fingerprint !~ '^[a-f0-9]{64}$'
     then raise exception 'Invalid fields' using errcode='SF003'; end if;
   -- Serialize this site's quota check and insert to keep the cap effective across workers.
-  select s.payload#>'{theme,appyn}' into options from public.studio_sites s where s.id=target_site for update;
+  select public.studio_theme_options(s.payload) into options from public.studio_sites s where s.id=target_site for update;
   if not found or not exists(select 1 from public.studio_entries e where e.site_id=target_site and e.id=target_entry and e.status='published')
     then raise exception 'Entry unavailable' using errcode='SF001'; end if;
   if (reader_kind='comment' and coalesce(options->>'comments','native')<>'native') or
@@ -50,7 +50,7 @@ returns boolean language sql stable set search_path='' as $$
   select exists(select 1 from public.studio_entries e join public.studio_sites s on s.id=e.site_id
     where e.site_id=target_site and e.id=target_entry and e.status='published'
       and e.card->>'type'='post' and e.card->>'postKind'='app' and e.card ? 'game'
-      and coalesce(s.payload#>>'{theme,appyn,showStars}','true')='true');
+      and coalesce(public.studio_theme_options(s.payload)->>'showStars','true')='true');
 $$;
 
 create or replace function private.studio_vote_totals(target_site text,target_entry text)

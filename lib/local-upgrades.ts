@@ -2,6 +2,7 @@ import "server-only";
 import { isDeepStrictEqual } from "node:util";
 import type { DatabaseSync } from "node:sqlite";
 import type { Site, Workspace } from "./types";
+import { canonicalReferenceId, currentThemeKey, withCurrentArtwork } from "./theme-compatibility";
 import { normalizeSite } from "./theme-defaults";
 import {
   enrichDemoEntry,
@@ -11,9 +12,9 @@ import {
   withReferenceCatalog,
 } from "./seed";
 
-const previousCatalog = "appyn-2.0.18-catalog-v1";
-const referenceCatalog = "appyn-2.0.18-reference-catalog-v2";
-const referenceDetail = "appyn-2.0.18-reference-detail-v3";
+const previousCatalog = "appfire-2.0.18-catalog-v1";
+const referenceCatalog = "appfire-2.0.18-reference-catalog-v2";
+const referenceDetail = "appfire-2.0.18-reference-detail-v3";
 const sampleId = "apk-arcade";
 
 function sameRecords<T extends { id: string }>(left: T[], right: T[]) {
@@ -25,6 +26,9 @@ function sameRecords<T extends { id: string }>(left: T[], right: T[]) {
 function settings(site: Site) {
   const normalized = normalizeSite(site);
   delete normalized.revision;
+  if (normalized.theme.appfire) {
+    normalized.theme.appfire.featuredIds = normalized.theme.appfire.featuredIds.map(canonicalReferenceId);
+  }
   return normalized;
 }
 
@@ -40,10 +44,10 @@ function pristineStarter(current: Workspace, baseline: Workspace): boolean {
   const relevant = (record: { siteId: string }) => record.siteId === sampleId;
   return (
     sameRecords(
-      current.entries.filter(relevant).map(enrichDemoEntry),
+      current.entries.filter(relevant).map(enrichDemoEntry).map((entry) => ({ ...entry, id: canonicalReferenceId(entry.id) })),
       baseline.entries.filter(relevant),
     ) &&
-    sameRecords(current.media.filter(relevant), baseline.media.filter(relevant))
+    sameRecords(current.media.filter(relevant).map(withCurrentArtwork), baseline.media.filter(relevant))
   );
 }
 
@@ -60,26 +64,28 @@ function updateReferenceDetail(db: DatabaseSync) {
   if (!value || hasReaderActivity(db)) return;
   const state: Workspace = JSON.parse(String(value));
   const site = state.sites.find((s) => s.id === sampleId);
-  if (!site?.theme.appyn?.referenceCatalog) return;
+  if (!site) return;
+  site.theme = currentThemeKey(site.theme);
+  if (!site.theme.appfire?.referenceCatalog) return;
   const latest = seedWorkspace();
   // Compare the JSON representation previously persisted to SQLite. Optional
   // block properties without a value were omitted at serialization time.
   const baseline: Workspace = JSON.parse(JSON.stringify(latest));
   const oldSite = baseline.sites.find((s) => s.id === sampleId)!;
-  oldSite.theme.appyn!.infoFields.push("price");
-  const oldEntry = baseline.entries.find((e) => e.id === "appyn-pubg-mobile")!;
+  oldSite.theme.appfire!.infoFields.push("price");
+  const oldEntry = baseline.entries.find((e) => e.id === "appfire-pubg-mobile")!;
   oldEntry.excerpt = "A tactical battle royale for squads and solo players.";
   oldEntry.seo.description = oldEntry.excerpt;
   oldEntry.blocks[0].news =
     "Version 4.7 introduces Arctic Chronicles, Erangel Subzero and new PvE activities. The release also updates snowy gameplay in World of Wonder.";
   if (!pristineStarter(state, baseline)) return;
-  site.theme.appyn.infoFields = latest.sites.find(
+  site.theme.appfire.infoFields = latest.sites.find(
     (s) => s.id === sampleId,
-  )!.theme.appyn!.infoFields;
+  )!.theme.appfire!.infoFields;
   site.revision = crypto.randomUUID();
   const update = latest.entries.find((e) => e.id === oldEntry.id)!;
   state.entries = state.entries.map((entry) =>
-    entry.siteId === sampleId && entry.id === update.id ? update : entry,
+    entry.siteId === sampleId && canonicalReferenceId(entry.id) === update.id ? { ...update, id: entry.id } : entry,
   );
   db.prepare("UPDATE state SET value=? WHERE id=1").run(JSON.stringify(state));
 }
@@ -94,6 +100,9 @@ export function initializeWorkspace(db: DatabaseSync) {
       db.exec(`ALTER TABLE site_domains ADD COLUMN setup_options TEXT NOT NULL DEFAULT '{}'
         CHECK (json_valid(setup_options) AND json_type(setup_options)='object')`);
     }
+    // A completed migration must stay completed when opening a workspace from an earlier build.
+    db.prepare(`INSERT OR IGNORE INTO workspace_migrations(id)
+      SELECT 'appfire-' || substr(id,7) FROM workspace_migrations WHERE id GLOB 'appyn-2.0.18-*'`).run();
     const marked = db.prepare("SELECT id FROM workspace_migrations WHERE id=?");
     const needsReference = !marked.get(referenceCatalog);
     if (needsReference) {

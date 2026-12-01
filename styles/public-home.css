@@ -1,5 +1,5 @@
 .ap-site {
-  container-name: appyn-reader;
+  container-name: appfire-reader;
   --arc-paper: var(--arc-site-paper);
   --arc-ink: var(--arc-site-ink);
   --arc-panel: #282d3a;
@@ -88,7 +88,7 @@
 .ap-header-inner,
 .ap-page-search,
 .ap-directory-layout,
-.appyn-story-layout {
+.appfire-story-layout {
   padding-inline: var(--arc-page-gutter);
 }
 .ap-header-inner {
@@ -1332,6 +1332,6 @@
 }
 
 /* The reference demo supplies its optional ad notice as a light image. */
-.ap-site[data-mode="dark"] .ap-ad img[src$="/appyn-demo-ad.webp"] {
+.ap-site[data-mode="dark"] .ap-ad img[src$="/appfire-demo-ad.webp"] {
   filter: invert(0.9);
 }

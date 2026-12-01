@@ -9,7 +9,7 @@ export function destinationKey(url: string) {
 export function requiresDownloadGate(site: Site) {
   return Boolean(
     site.connectedReader &&
-      site.theme.appyn?.publishing?.recaptchaDownloads
+      site.theme.appfire?.publishing?.recaptchaDownloads
   );
 }
 export function isCatalogGateUrl(site: Site, url: string) {
@@ -26,7 +26,7 @@ export function catalogDownloadUrl(site: Site, url: string) {
     return (
       "/gate/" + encodeURIComponent(site.slug) + "/" + destinationKey(safe)
     );
-  return publishingOptions(site.theme.appyn?.publishing).shortLinks
+  return publishingOptions(site.theme.appfire?.publishing).shortLinks
     ? "/l/" + encodeURIComponent(site.slug) + "/" + destinationKey(safe)
     : safe;
 }

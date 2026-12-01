@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { AppynOptions } from "@/lib/types";
+import type { AppfireOptions } from "@/lib/types";
 import { ThemeIcon } from "../ThemeIcon";
 import { Countdown } from "./Countdown";
 
@@ -16,10 +16,10 @@ function ButtonContents({
 }) {
   return (
     <>
-      <span className="appyn-cta-icon">
+      <span className="appfire-cta-icon">
         <ThemeIcon name="arrow-up-right-from-square" />
       </span>
-      <span className="appyn-download-label">{label}</span>
+      <span className="appfire-download-label">{label}</span>
       {children}
     </>
   );
@@ -28,7 +28,7 @@ function ButtonContents({
 function GameWebsiteLink({ href, label }: { href: string; label: string }) {
   return (
     <a
-      className="appyn-action"
+      className="appfire-action"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -57,7 +57,7 @@ export function WebsiteDownload({
   redirectPage: string;
   downloadDelay: number;
   redirectDelay: number;
-  layout: AppynOptions["downloadStyle"];
+  layout: AppfireOptions["downloadStyle"];
   startImmediately?: boolean;
   preview: boolean;
   ring: boolean;
@@ -89,12 +89,12 @@ export function WebsiteDownload({
   }, [phase, redirectDelay, finish]);
 
   return (
-    <div className={`appyn-website-download appyn-file-links ${layout}`}>
+    <div className={`appfire-website-download appfire-file-links ${layout}`}>
       {phase === "ready" ? (
         preview ? (
           <button
             type="button"
-            className="appyn-action"
+            className="appfire-action"
             onClick={() => {
               if (redirectDelay > 0) setPhase("redirect");
             }}
@@ -108,7 +108,7 @@ export function WebsiteDownload({
           />
         )
       ) : (
-        <span className="appyn-action" aria-disabled="true">
+        <span className="appfire-action" aria-disabled="true">
           <ButtonContents label={label}>
             {(phase === "availability" || redirectDelay > 0) && (
               <Countdown

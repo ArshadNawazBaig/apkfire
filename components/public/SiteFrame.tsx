@@ -9,11 +9,11 @@ import {
   Menu,
   Rss,
 } from "lucide-react";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { themeSectionEnabled } from "@/lib/theme-sections";
 import { themeFontFamily } from "@/lib/theme-font";
 import { themeContainerCss, themeContentWidth, themePageGutter } from "@/lib/theme-layout";
-import type { AppynOptions, Site } from "@/lib/types";
+import type { AppfireOptions, Site } from "@/lib/types";
 import {
   DirectoryLink,
   ContentLink,
@@ -45,14 +45,14 @@ type FrameProps = {
   navigate?: LocalNavigation;
 };
 function Brand({ site, navigate }: { site: Site; navigate?: LocalNavigation }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   return (
     <ContentLink site={site} navigate={navigate} className="ap-wordmark">
       {o.logo ? <img src={o.logo} alt={site.name} /> : site.name}
     </ContentLink>
   );
 }
-function siteMenu(options: AppynOptions, location: "header" | "mobile") {
+function siteMenu(options: AppfireOptions, location: "header" | "mobile") {
   const saved = options.menus[location];
   if (saved.length || !options.referenceCatalog) return saved;
   return referenceMenu(location).flatMap((item) => {
@@ -76,7 +76,7 @@ function NavItems({
   rtl: boolean;
   toggleDirection: () => void;
 }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const items = siteMenu(o, "header");
   if (items.length)
     return (
@@ -194,7 +194,7 @@ export function SiteFrame({
   hasHero?: boolean;
   target?: DirectoryTarget;
 }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const showHeaderMenu = o.showHeaderMenu !== false;
   const [preference, setPreference] = useState<"light" | "dark" | null>(null),
     [systemDark, setSystemDark] = useState(false),

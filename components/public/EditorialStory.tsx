@@ -1,5 +1,5 @@
 import type { Entry, Site } from "@/lib/types";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { CustomArticleBoxes } from "./app-detail/ArticleBox";
 import { SocialShare } from "./app-detail/AppIntro";
 import {
@@ -21,7 +21,7 @@ export function EditorialStory({
   navigate?: LocalNavigation;
   canonical?: string;
 }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const date = entry.publishedAt || entry.createdAt;
   const blog = entry.type === "post";
   const shared = {
@@ -34,8 +34,8 @@ export function EditorialStory({
     (b) => b.type === "image" && b.url === entry.coverImage,
   );
   return (
-    <article className="appyn-editorial">
-      <nav aria-label="Breadcrumb" className="appyn-crumbs">
+    <article className="appfire-editorial">
+      <nav aria-label="Breadcrumb" className="appfire-crumbs">
         <ContentLink site={site} navigate={navigate}>
           Home
         </ContentLink>
@@ -51,7 +51,7 @@ export function EditorialStory({
         )}
       </nav>
       <h1>{entry.title}</h1>
-      <div className="appyn-byline">
+      <div className="appfire-byline">
         <span>
           <ThemeIcon name="calendar" />{" "}
           <time dateTime={date}>
@@ -95,9 +95,9 @@ export function EditorialStory({
         />
       )}
       <CustomArticleBoxes {...shared} after="top" />
-      {entry.excerpt && <p className="appyn-intro-copy">{entry.excerpt}</p>}
+      {entry.excerpt && <p className="appfire-intro-copy">{entry.excerpt}</p>}
       {entry.coverImage && !imageAlreadyInBody && (
-        <img src={entry.coverImage} className="appyn-blog-cover" alt="" />
+        <img src={entry.coverImage} className="appfire-blog-cover" alt="" />
       )}
       <ArticleBlocks blocks={entry.blocks} />
       <CustomArticleBoxes {...shared} after="description" />

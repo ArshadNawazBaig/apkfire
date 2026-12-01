@@ -113,16 +113,27 @@ language sql immutable security invoker set search_path = '' as $$
   union all select item->>'url' from jsonb_array_elements(data->'customBoxes') box
     cross join lateral jsonb_array_elements(box->'blocks') item;
 $$;
+-- Read older saved documents until the next site save writes the current key.
+create or replace function public.studio_theme_options(data jsonb) returns jsonb
+language sql immutable strict parallel safe security invoker as $$
+  select coalesce(nullif(data#>'{theme,appfire}', 'null'::jsonb), data#>'{theme,appyn}');
+$$;
+revoke all on function public.studio_theme_options(jsonb) from public, anon;
+grant execute on function public.studio_theme_options(jsonb) to authenticated;
+
 create or replace function public.studio_theme_images(data jsonb) returns setof text
 language sql immutable security invoker set search_path = '' as $$
-  select data#>>'{theme,appyn,logo}'
-  union all select data#>>'{theme,appyn,footerLogo}'
-  union all select data#>>'{theme,appyn,favicon}'
-  union all select jsonb_array_elements_text(data#>'{theme,appyn,covers}')
-  union all select slot.value->>'desktop' from jsonb_each(data#>'{theme,appyn,ads}') slot
-  union all select slot.value->>'mobile' from jsonb_each(data#>'{theme,appyn,ads}') slot
-  union all select item->>'url' from jsonb_array_elements(data#>'{theme,appyn,permanentBoxes}') box
-    cross join lateral jsonb_array_elements(box->'blocks') item;
+  select images.url from public.studio_theme_options(data) as theme(options)
+  cross join lateral (
+    select options->>'logo'
+    union all select options->>'footerLogo'
+    union all select options->>'favicon'
+    union all select jsonb_array_elements_text(options->'covers')
+    union all select slot.value->>'desktop' from jsonb_each(options->'ads') slot
+    union all select slot.value->>'mobile' from jsonb_each(options->'ads') slot
+    union all select item->>'url' from jsonb_array_elements(options->'permanentBoxes') box
+      cross join lateral jsonb_array_elements(box->'blocks') item
+  ) as images(url);
 $$;
 revoke all on function public.studio_entry_images(jsonb),public.studio_theme_images(jsonb) from public, anon;
 grant execute on function public.studio_entry_images(jsonb),public.studio_theme_images(jsonb) to authenticated;
@@ -218,7 +229,7 @@ language sql stable security definer set search_path='' as $$
     join public.studio_entries e on (e.site_id,e.id)=(f.site_id,f.entry_id)
     join public.studio_sites s on s.id=f.site_id
     where f.site_id=target_site and f.entry_id=target_entry and e.status='published'
-      and coalesce(s.payload#>>'{theme,appyn,comments}','native')='native'
+      and coalesce(public.studio_theme_options(s.payload)->>'comments','native')='native'
       and f.kind='comment' and f.status='approved'
     order by f.created_at desc,f.id limit 50;
 $$;
@@ -238,7 +249,7 @@ begin
        or length(trim(reader_message)) not between 1 and 2000 or reader_fingerprint is null or reader_fingerprint !~ '^[a-f0-9]{64}$'
     then raise exception 'Invalid fields' using errcode='SF003'; end if;
   -- Serialize this site's quota check and insert to keep the cap effective across workers.
-  select s.payload#>'{theme,appyn}' into options from public.studio_sites s where s.id=target_site for update;
+  select public.studio_theme_options(s.payload) into options from public.studio_sites s where s.id=target_site for update;
   if not found or not exists(select 1 from public.studio_entries e where e.site_id=target_site and e.id=target_entry and e.status='published')
     then raise exception 'Entry unavailable' using errcode='SF001'; end if;
   if (reader_kind='comment' and coalesce(options->>'comments','native')<>'native') or
@@ -274,7 +285,7 @@ returns boolean language sql stable set search_path='' as $$
     where e.site_id=target_site and e.id=target_entry and e.status='published'
       and e.payload->>'type'='post' and coalesce(e.payload->>'postKind','app')='app'
       and exists(select 1 from jsonb_array_elements(e.payload->'blocks') b where b->>'type'='game')
-      and coalesce(s.payload#>>'{theme,appyn,showStars}','true')='true');
+      and coalesce(public.studio_theme_options(s.payload)->>'showStars','true')='true');
 $$;
 revoke all on function private.studio_ratable(text,text) from public, anon, authenticated;
 

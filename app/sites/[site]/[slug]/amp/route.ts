@@ -1,7 +1,7 @@
 import { getPublishedEntry, getPublishedCards } from "@/lib/public-catalog";
 import { readerEntry } from "@/lib/reader-entry";
 import { findReaderSite } from "../../get-site";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { canonicalFor } from "@/components/public/PublicMetadata";
 import { renderAmpDocument } from "@/components/public/amp/AmpDocument";
 
@@ -13,7 +13,7 @@ export async function GET(
 ) {
   const { site: siteSlug, slug } = await params;
   const data = await findReaderSite(siteSlug);
-  const entry = data && getAppynOptions(data.site.theme).amp && await getPublishedEntry(data.site.id, slug);
+  const entry = data && getAppfireOptions(data.site.theme).amp && await getPublishedEntry(data.site.id, slug);
   if (!data || !entry)
     return new Response(null, {
       status: 404,

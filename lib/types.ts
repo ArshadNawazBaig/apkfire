@@ -66,7 +66,7 @@ export interface FooterColumn {
   appIds?: string[];
   text?: string;
 }
-export interface AppynOptions {
+export interface AppfireOptions {
   publishing: import("./publishing-options").PublishingOptions;
   referenceCatalog: boolean;
   permanentBoxes: ContentBox[];
@@ -187,7 +187,7 @@ export interface AppVersion {
   date: string;
   url: string;
 }
-export type SavedAppynOptions = Omit<AppynOptions, "catalogCategories" | "categoryChanges" | "websiteButtonText"> & {
+export type SavedAppfireOptions = Omit<AppfireOptions, "catalogCategories" | "categoryChanges" | "websiteButtonText"> & {
   catalogCategories?: string[];
   categoryChanges?: CategoryChange[];
   websiteButtonText?: string;
@@ -204,7 +204,7 @@ export interface Theme {
   showHero: boolean;
   heroTitle: string;
   heroSubtitle: string;
-  appyn?: SavedAppynOptions;
+  appfire?: SavedAppfireOptions;
 }
 
 export interface Site {

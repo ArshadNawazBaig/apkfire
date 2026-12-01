@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Gamepad2 } from "lucide-react";
 import { directoryState, visibleDirectoryApps, type DirectoryPageView } from "./directory-state";
 import { resolveCategory } from "@/lib/categories";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
 import {
   defaultThemeLabels,
   themeSectionEnabled,
@@ -36,7 +37,7 @@ import {
   type EntrySummary,
 } from "./paths";
 
-import { referenceFeatures } from "@/lib/appyn-reference-order";
+import { referenceFeatures } from "@/lib/appfire-reference-order";
 
 type Props = {
   site: Site;
@@ -45,7 +46,7 @@ type Props = {
 };
 
 function FeaturedApps({ site, entries, navigate }: Props) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const hasHeading =
     o.labels.featured && o.labels.featured !== defaultThemeLabels.featured;
   return (
@@ -60,50 +61,45 @@ function FeaturedApps({ site, entries, navigate }: Props) {
           gridTemplateColumns: `repeat(${entries.length},minmax(min(100%, 180px), 1fr))`,
         }}
       >
-        {entries.map((entry) => (
-          <ContentLink
-            site={site}
-            entry={entry}
-            navigate={navigate}
-            key={entry.id}
-            className="ap-feature"
-          >
-            {entry.featureImage && (
-              <img
-                className="ap-feature-art"
-                src={
-                  o.referenceCatalog &&
-                  entry.coverImage?.startsWith("/artwork/appyn-catalog/")
-                    ? referenceFeatures[entry.id]?.cover || entry.featureImage
-                    : entry.featureImage
-                }
-                alt=""
-                loading={o.lazyImages ? "lazy" : "eager"}
-              />
-            )}
-            <span className="ap-feature-caption">
-              {entry.coverImage ? (
-                <span className="ap-feature-icon">
-                  <img
-                    src={
-                      o.referenceCatalog &&
-                      entry.coverImage?.startsWith("/artwork/appyn-catalog/")
-                        ? referenceFeatures[entry.id]?.icon || entry.coverImage
-                        : entry.coverImage
-                    }
-                    width={50}
-                    height={50}
-                    alt=""
-                  />
-                  <Ribbon site={site} entry={entry} />
-                </span>
-              ) : (
-                <Gamepad2 />
+        {entries.map((entry) => {
+          const feature = o.referenceCatalog && entry.coverImage?.startsWith("/artwork/appfire-catalog/")
+            ? referenceFeatures[canonicalReferenceId(entry.id)]
+            : undefined;
+          return (
+            <ContentLink
+              site={site}
+              entry={entry}
+              navigate={navigate}
+              key={entry.id}
+              className="ap-feature"
+            >
+              {entry.featureImage && (
+                <img
+                  className="ap-feature-art"
+                  src={feature?.cover || entry.featureImage}
+                  alt=""
+                  loading={o.lazyImages ? "lazy" : "eager"}
+                />
               )}
-              <b>{appTitle(entry)}</b>
-            </span>
-          </ContentLink>
-        ))}
+              <span className="ap-feature-caption">
+                {entry.coverImage ? (
+                  <span className="ap-feature-icon">
+                    <img
+                      src={feature?.icon || entry.coverImage}
+                      width={50}
+                      height={50}
+                      alt=""
+                    />
+                    <Ribbon site={site} entry={entry} />
+                  </span>
+                ) : (
+                  <Gamepad2 />
+                )}
+                <b>{appTitle(entry)}</b>
+              </span>
+            </ContentLink>
+          );
+        })}
       </div>
     </section>
   );
@@ -193,7 +189,7 @@ export function GameDirectory({
   pageView?: DirectoryPageView;
   sidebarTags?: string[];
 }) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const label =
     initialTarget.category && resolveCategory(o, initialTarget.category);
   const target = label

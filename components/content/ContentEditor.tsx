@@ -152,7 +152,7 @@ export function ContentEditor({
   const [savedAt, setSavedAt] = useState<string | undefined>(entry?.updatedAt);
   const writingFocus = useRef<HTMLElement | null>(null);
   const baseline = useRef(draft);
-  const initialCategories = useRef(site.theme.appyn);
+  const initialCategories = useRef(site.theme.appfire);
   const initialVersion = useRef(entry?.updatedAt);
   const recoveryKey = `apkfire:editor:${site.id}:${kind}:${entry?.id || "new"}`;
   const saving = useRef(false);
@@ -212,7 +212,7 @@ export function ContentEditor({
   }, [ready, dirty, draft, slugManuallySet, savedAt, recoveryKey]);
   function resolveRecovery(restore: boolean) {
     if (restore && olderRecovery) {
-      setDraft(withCategory(site.theme.appyn, olderRecovery.draft));
+      setDraft(withCategory(site.theme.appfire, olderRecovery.draft));
       setSlugManuallySet(olderRecovery.slugManuallySet);
       setDirty(true);
       setNotice("Recovered edits are open. Review them before saving.");

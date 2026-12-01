@@ -1,6 +1,7 @@
-import catalog from "./fixtures/appyn-reference-catalog.json";
-import sizes from "./fixtures/appyn-reference-image-sizes.json";
-import { referenceFeatures } from "./appyn-reference-order";
+import { canonicalReferenceId } from "./theme-compatibility";
+import catalog from "./fixtures/appfire-reference-catalog.json";
+import sizes from "./fixtures/appfire-reference-image-sizes.json";
+import { referenceFeatures } from "./appfire-reference-order";
 import type { Block, Entry, MediaAsset } from "./types";
 
 type CatalogRecord = Pick<
@@ -39,7 +40,7 @@ type CatalogRecord = Pick<
 // Snapshot records stay editable through the ordinary site, entry and media APIs.
 // Catalog order lives separately because the reference repeats entries across pages.
 const records = catalog as CatalogRecord[];
-const pubg = records.find((record) => record.id === "appyn-pubg-mobile");
+const pubg = records.find((record) => record.id === "appfire-pubg-mobile");
 const imageSizes: Record<string, number> = sizes;
 const siteId = "apk-arcade";
 
@@ -79,7 +80,7 @@ function catalogEntry(record: CatalogRecord): Entry {
   const copy = blogCopy[slug];
   const excerpt =
     copy?.excerpt ??
-    (id === "appyn-pubg-mobile"
+    (id === "appfire-pubg-mobile"
       ? "【Epic battle royale masterpiece】"
       : [
           title,
@@ -135,7 +136,7 @@ export function referenceEntries(): Entry[] {
 export function withReferenceGameWebsite(entry: Entry): Entry {
   if (
     !pubg?.liveWebsiteUrl ||
-    entry.id !== pubg.id ||
+    canonicalReferenceId(entry.id) !== pubg.id ||
     entry.type !== "post" ||
     entry.slug !== pubg.slug ||
     entry.createdAt !== pubg.created ||

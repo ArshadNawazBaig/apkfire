@@ -4,7 +4,7 @@ import { gamePageAddress } from "@/lib/game-website";
 import { hasDownloadContent } from "@/lib/entry-display";
 import type {
   AppVersion,
-  AppynOptions,
+  AppfireOptions,
   Block,
   Entry,
   Site,
@@ -35,7 +35,7 @@ export function gameWebsiteDestination(game: Block, site: Site) {
   }
 }
 
-export function websiteButtonSettings(game: Block, options: AppynOptions) {
+export function websiteButtonSettings(game: Block, options: AppfireOptions) {
   return {
     label:
       game.websiteButtonText?.trim() ||
@@ -107,7 +107,7 @@ function stableHash(text: string) {
 export function relatedEntries(
   entry: Entry,
   entries: EntrySummary[],
-  options: AppynOptions,
+  options: AppfireOptions,
 ) {
   const words = new Set(
     entry.title.toLocaleLowerCase().split(/\W+/).filter(Boolean),

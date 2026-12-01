@@ -133,7 +133,7 @@ export function extraDemoEntries(): Entry[] {
   return samples.map((s, index) => {
     const date = sampleDate(index);
     return {
-      id: "appyn-" + s.id,
+      id: "appfire-" + s.id,
       siteId,
       type: "post",
       postKind: "app",

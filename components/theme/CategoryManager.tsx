@@ -8,13 +8,13 @@ import {
   changeSiteCategory,
   maxCategoryLength,
 } from "@/lib/categories";
-import type { AppynOptions } from "@/lib/types";
+import type { AppfireOptions } from "@/lib/types";
 import { Setting } from "./PanelFields";
 
 interface Props {
-  options: AppynOptions;
+  options: AppfireOptions;
   names: string[];
-  onChange: (patch: Partial<AppynOptions>) => void;
+  onChange: (patch: Partial<AppfireOptions>) => void;
 }
 
 export function CategoryManager({ options, names, onChange }: Props) {

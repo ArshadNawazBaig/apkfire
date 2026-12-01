@@ -4,7 +4,7 @@ import { Gamepad2 } from "lucide-react";
 import { ThemeIcon } from "./ThemeIcon";
 import { ReaderImage } from "./ReaderImage";
 import type { Site } from "@/lib/types";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { defaultThemeLabels, themeSectionNames } from "@/lib/theme-sections";
 import { ContentLink, type LocalNavigation } from "./DirectoryLinks";
 import { appTitle, matchesSearch, searchScopeParams, sitePath, type DirectoryTarget, type EntrySummary } from "./paths";
@@ -27,7 +27,7 @@ export function DirectorySearch({
   const [query, setQuery] = useState(value),
     [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const form = useRef<HTMLFormElement>(null);
-  const options = getAppynOptions(site.theme),
+  const options = getAppfireOptions(site.theme),
     id = useId();
   const searchLabel = options.labels.search || defaultThemeLabels.search;
   const show =

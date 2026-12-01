@@ -14,8 +14,8 @@ export default async function DemoPermalink({ params, searchParams }: Props) {
   const sites = await getPublicSites();
   const site =
     sites.find(
-      (s) => s.id === "apk-arcade" && s.theme.appyn?.referenceCatalog,
-    ) ?? sites.find((s) => s.theme.appyn?.referenceCatalog);
+      (s) => s.id === "apk-arcade" && s.theme.appfire?.referenceCatalog,
+    ) ?? sites.find((s) => s.theme.appfire?.referenceCatalog);
   if (!site) notFound();
   const path = [...((await params).path ?? [])];
   let page: number | undefined;

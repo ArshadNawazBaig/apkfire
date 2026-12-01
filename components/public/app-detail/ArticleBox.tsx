@@ -15,10 +15,10 @@ export function ArticleBox({
     <section
       id={id}
       tabIndex={id ? -1 : undefined}
-      className="appyn-article-box"
+      className="appfire-article-box"
     >
       <h2>{title}</h2>
-      <div className="appyn-box-content">{children}</div>
+      <div className="appfire-box-content">{children}</div>
     </section>
   );
 }

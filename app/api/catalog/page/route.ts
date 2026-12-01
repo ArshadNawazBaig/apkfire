@@ -3,7 +3,7 @@ import { findReaderSite } from "@/app/sites/[site]/get-site";
 import { readDirectoryTarget } from "@/components/public/paths";
 import { getPublishedCards } from "@/lib/public-catalog";
 import { errorResponse, privateHeaders, StudioError } from "@/lib/server-config";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
       throw new StudioError(400, "Choose a website and a result page.");
 
     const record = await findReaderSite(slug);
-    if (!record || !getAppynOptions(record.site.theme).infiniteScroll)
+    if (!record || !getAppfireOptions(record.site.theme).infiniteScroll)
       throw new StudioError(404, "Website or page not found.");
     if (record.site.connectedReader && params.get("revision") !== record.revision)
       throw new StudioError(409, "The catalog has changed. Open the next page to continue.");

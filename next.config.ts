@@ -9,6 +9,22 @@ const config: NextConfig = {
   outputFileTracingExcludes: {
     "**": ["./.local/**/*", "./.env*", "./.vercel/**/*"],
   },
+  async redirects() {
+    // Published posts, feeds and external embeds can still request the old artwork URLs.
+    const images = ["categories.png", "demo-ad.webp", "icon.png", "logo.png", "middle-ad.webp", "post-ad.webp"];
+    return [
+      {
+        source: "/artwork/appyn-catalog/:file([a-f0-9]{18}).:ext(png|jpg|webp)",
+        destination: "/artwork/appfire-catalog/:file.:ext",
+        permanent: true,
+      },
+      ...images.map((image) => ({
+        source: "/artwork/appyn-" + image,
+        destination: "/artwork/appfire-" + image,
+        permanent: true,
+      })),
+    ];
+  },
   async rewrites() {
     return {
       beforeFiles: [
@@ -24,7 +40,8 @@ const config: NextConfig = {
           destination: "/sites/:readerSite/:readerPath*",
         },
       ],
-      afterFiles: [],
+      // Older demo bookmarks resolve to the same site's canonical page, including its query.
+      afterFiles: [{ source: "/appyn/:path*", destination: "/appfire/:path*" }],
       fallback: [],
     };
   },
@@ -32,7 +49,7 @@ const config: NextConfig = {
     return [
       // Shared demo artwork ships with the application and is identical for every website.
       {
-        source: "/artwork/appyn-catalog/:file([a-f0-9]{18}).:ext(png|jpg|webp)",
+        source: "/artwork/appfire-catalog/:file([a-f0-9]{18}).:ext(png|jpg|webp)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {

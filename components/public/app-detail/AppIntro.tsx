@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { gamePageAddress } from "@/lib/game-website";
 import type {
   AppInfoField,
-  AppynOptions,
+  AppfireOptions,
   Block,
   Entry,
   Site,
@@ -24,7 +24,7 @@ function StoreLink({ url }: { url: string }) {
       : "Publisher website";
   return (
     <a
-      className="appyn-store"
+      className="appfire-store"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
@@ -57,7 +57,7 @@ export function AppBreadcrumb({
   navigate?: LocalNavigation;
 }) {
   return (
-    <nav className="appyn-crumbs" aria-label="Breadcrumb">
+    <nav className="appfire-crumbs" aria-label="Breadcrumb">
       <ContentLink site={site} navigate={navigate}>
         Home
       </ContentLink>
@@ -103,7 +103,7 @@ function AppInformation({
   site: Site;
   navigate?: LocalNavigation;
   game: Block;
-  options: AppynOptions;
+  options: AppfireOptions;
 }) {
   const store = gamePageAddress(game.storeUrl);
   const rows = options.infoFields.flatMap((key) => {
@@ -120,7 +120,7 @@ function AppInformation({
   });
   if (!rows.length && !store) return null;
   return (
-    <dl className="appyn-info">
+    <dl className="appfire-info">
       {rows.map(({ key, label, text }) => (
         <div key={key}>
           <dt>{label}</dt>
@@ -200,7 +200,7 @@ export function SocialShare({
       aria-label={
         entry.postKind === "app" ? "Share this app" : "Share this page"
       }
-      className={"appyn-share " + (colors === "brand" ? "brand-colors" : "")}
+      className={"appfire-share " + (colors === "brand" ? "brand-colors" : "")}
     >
       {shares.map((s) => (
         <a
@@ -243,40 +243,40 @@ export function AppIntro({
   site: Site;
   entry: Entry;
   game: Block;
-  options: AppynOptions;
+  options: AppfireOptions;
   navigate?: LocalNavigation;
   canonical?: string;
   action?: ReactNode;
 }) {
   const youtube = options.showYoutube && secureUrl(options.social.youtube);
   return (
-    <header className="appyn-app-intro">
-      <div className="appyn-cover-column">
+    <header className="appfire-app-intro">
+      <div className="appfire-cover-column">
         {entry.coverImage ? (
           <ReaderImage
             variant="icon"
             sizes="(max-width: 395px) 45vw, (max-width: 600px) 172px, 150px"
             width={150}
             height={150}
-            className="appyn-app-icon"
+            className="appfire-app-icon"
             src={entry.coverImage}
             alt={game.text || entry.title}
             fetchPriority="high"
           />
         ) : (
-          <span className="appyn-app-icon empty">
+          <span className="appfire-app-icon empty">
             <Gamepad2 size={48} />
           </span>
         )}
         {action}
         {youtube && (
           <a
-            className="appyn-social-cta youtube"
+            className="appfire-social-cta youtube"
             href={youtube}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="appyn-cta-icon">
+            <span className="appfire-cta-icon">
               <ThemeIcon name="brand:youtube" />
             </span>
             YouTube
@@ -299,7 +299,7 @@ export function AppIntro({
           />
         )}
       </div>
-      <div className="appyn-identity">
+      <div className="appfire-identity">
         <AppBreadcrumb
           site={site}
           entry={entry}
@@ -310,7 +310,7 @@ export function AppIntro({
           {game.text || entry.title}{" "}
           {game.version && <small>{game.version}</small>}
         </h1>
-        <div className="appyn-ident-badges">
+        <div className="appfire-ident-badges">
           {entry.category && (
             <DirectoryLink
               site={site}
@@ -323,7 +323,7 @@ export function AppIntro({
           {game.mod && <span>MOD</span>}
         </div>
         {options.shortDescription && entry.excerpt && (
-          <p className="appyn-short">{entry.excerpt}</p>
+          <p className="appfire-short">{entry.excerpt}</p>
         )}
         <AppInformation
           game={game}

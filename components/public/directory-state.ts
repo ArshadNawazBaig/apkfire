@@ -1,4 +1,5 @@
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
+import { canonicalReferenceId } from "@/lib/theme-compatibility";
 import {
   categoryKey,
   sameCategory,
@@ -9,7 +10,7 @@ import {
   withCategory,
 } from "@/lib/categories";
 import { themeSectionEnabled } from "@/lib/theme-sections";
-import type { AppynOptions, Site, SavedAppynOptions } from "@/lib/types";
+import type { AppfireOptions, Site, SavedAppfireOptions } from "@/lib/types";
 import {
   matchesSearch,
   type DirectoryTarget,
@@ -29,7 +30,7 @@ const referenceCategoryNames = new Map(
 export function categoryListing(
   apps: EntrySummary[],
   category: string,
-  options: SavedAppynOptions | undefined,
+  options: SavedAppfireOptions | undefined,
 ) {
   const canonical = resolveCategory(options, category);
   if (!canonical) return { archive: [], home: [], pages: null };
@@ -54,7 +55,7 @@ export function categoryListing(
   // original memberships while allowing editors to reassign any app.
   const additions = members.filter(
     (entry) =>
-      !sourceIds.has(entry.id) && (primaryMember(entry) || authoredApp(entry)),
+      !sourceIds.has(canonicalReferenceId(entry.id)) && (primaryMember(entry) || authoredApp(entry)),
   );
   const pages = sourcePages
     .map((ids) => entriesInOrder(members, ids))
@@ -69,7 +70,7 @@ export function categoryListing(
       ...additions,
       ...featured,
       ...members.filter(
-        (entry) => sourceIds.has(entry.id) && !homeIdsShown.has(entry.id),
+        (entry) => sourceIds.has(canonicalReferenceId(entry.id)) && !homeIdsShown.has(entry.id),
       ),
     ],
     pages: additions.length || !pages.length ? null : pages,
@@ -97,7 +98,7 @@ function sortedApps(
 }
 
 function homeAppSections(
-  options: AppynOptions,
+  options: AppfireOptions,
   home: boolean,
   apps: EntrySummary[],
 ) {
@@ -177,7 +178,7 @@ function directoryPageContent(
   target: DirectoryTarget,
   throughPage = 1,
 ) {
-  const o = getAppynOptions(site.theme);
+  const o = getAppfireOptions(site.theme);
   const published = entries
     .filter((e) => e.siteId === site.id && e.status === "published")
     .map((entry) => withCategory(o, entry));
@@ -192,7 +193,7 @@ function directoryPageContent(
   const reference = o.referenceCatalog && o.order === "updated";
   const blogs = reference
     ? [
-        ...sortedBlogs.filter((e) => !referenceOrder.blog.includes(e.id)),
+        ...sortedBlogs.filter((entry) => !referenceOrder.blog.includes(canonicalReferenceId(entry.id))),
         ...entriesInOrder(sortedBlogs, referenceOrder.blog),
       ]
     : sortedBlogs;
@@ -313,7 +314,7 @@ export function directoryState(
       : source.searchEntries;
   const query = target.q;
   const matched = searchEntries.filter((entry) => matchesSearch(entry, query));
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const limit = options.postsPerPage;
   const totalPages = Math.max(1, Math.ceil(matched.length / limit));
   const current = Math.min(totalPages, target.page || 1);

@@ -4,7 +4,8 @@ import {
   sameCategory,
   siteCategoryNames,
 } from "@/lib/categories";
-import { referenceOrder } from "@/lib/appyn-reference-order";
+import { referenceOrder } from "@/lib/appfire-reference-order";
+import { referenceDemoPath } from "@/lib/theme-compatibility";
 import type { Entry, MenuItem, Site } from "@/lib/types";
 import {
   readDirectoryTarget,
@@ -30,7 +31,7 @@ export function categoryForSlug(
   entries: readonly CategoryEntry[],
   slug: string,
 ): string | null | undefined {
-  const options = site.theme.appyn,
+  const options = site.theme.appfire,
     match = (name: string) =>
       categorySlug(name) === slug.normalize("NFC").toLowerCase();
   // References with identical transliterated slugs belong to the original archive first.
@@ -70,14 +71,10 @@ function archiveTarget(
   const path = address.pathname.replace(/\/+$/, ""),
     siteRoot = platformSitePath(site);
   const scoped = path === siteRoot || path.startsWith(siteRoot + "/");
-  const demo =
-    site.theme.appyn?.referenceCatalog &&
-    (path === "/appyn" || path.startsWith("/appyn/"));
+  const demoPath = site.theme.appfire?.referenceCatalog ? referenceDemoPath(path) : undefined;
   const localPath = scoped
     ? path.slice(siteRoot.length)
-    : demo
-      ? path.slice(6)
-      : path;
+    : demoPath ?? path;
   const target = readDirectoryTarget(Object.fromEntries(address.searchParams));
   if (localPath === "" && target.category) return target;
   const parts = localPath.match(/^\/category\/([^/]+)(?:\/page\/(\d+))?$/);
@@ -103,7 +100,7 @@ export function categoryMenuItems(
   items: MenuItem[],
   { keepEmptyGroups = false }: { keepEmptyGroups?: boolean } = {},
 ): MenuItem[] {
-  const options = site.theme.appyn;
+  const options = site.theme.appfire;
   const parentById = new Map(items.map((item) => [item.id, item.parentId]));
   const visible = new Map<string, MenuItem>();
   for (const item of items) {

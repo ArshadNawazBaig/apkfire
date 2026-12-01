@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { appynSchema } from "./appyn-validation";
+import { currentThemeKey, entryWithCurrentArtwork } from "./theme-compatibility";
+import { appfireSchema } from "./appfire-validation";
 import {
   color,
   externalUrl,
@@ -23,9 +24,9 @@ const font = z
   .min(1)
   .max(150)
   .regex(/^[\w ,"'-]+$/, "Choose a valid font family.");
-const theme = z.object({
+const theme = z.preprocess((value) => currentThemeKey(value), z.object({
   name: z.string().trim().min(1).max(100),
-  appyn: appynSchema.optional(),
+  appfire: appfireSchema.optional(),
   accent: color,
   background: color,
   foreground: color,
@@ -35,7 +36,7 @@ const theme = z.object({
   showHero: z.boolean(),
   heroTitle: z.string().max(250),
   heroSubtitle: z.string().max(700),
-});
+}));
 export const siteSchema = z.object({
   id: idSchema,
   revision: z.uuid().optional(),
@@ -96,7 +97,7 @@ export const entrySchema = z.object({
       ),
     noindex: z.boolean(),
   }),
-});
+}).transform(entryWithCurrentArtwork);
 export const mutationSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("saveSite"),

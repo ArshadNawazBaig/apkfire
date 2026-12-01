@@ -1,12 +1,12 @@
 "use client";
 
 import { getPostSidebarWidgets, postWidgetKinds, postWidgetTitle } from "@/lib/post-sidebar";
-import type { AppynOptions, Entry, PostSidebarKind, PostSidebarWidget, Site } from "@/lib/types";
+import type { AppfireOptions, Entry, PostSidebarKind, PostSidebarWidget, Site } from "@/lib/types";
 import { Setting } from "./PanelFields";
 import { ThemeWidgetLayout } from "./ThemeWidgetLayout";
 
 interface LayoutProps {
-  options: AppynOptions;
+  options: AppfireOptions;
   site: Site;
   apps: Entry[];
   kind: PostSidebarKind;

@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImageIcon, Images, Trash2 } from "lucide-react";
 import type { MediaAsset } from "@/lib/types";
-import { imageUrl } from "@/lib/appyn-validation";
+import { imageUrl } from "@/lib/appfire-validation";
 import { Dropdown } from "@/components/ui/Dropdown";
 import {
   MediaPicker,

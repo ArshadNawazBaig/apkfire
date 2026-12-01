@@ -20,7 +20,7 @@ export function themeContainerCss(width: PageWidth, surface: "reader" | "amp") {
   const start = breakpoints.findIndex(([preset]) => preset === width);
   if (start === -1) return "";
   // The editor renders previews inside its own viewport. AMP is a standalone document.
-  const query = surface === "amp" ? "@media" : "@container appyn-reader";
+  const query = surface === "amp" ? "@media" : "@container appfire-reader";
   const selector = surface === "amp" ? ":root" : `.ap-site[data-page-width="${width}"] > *`;
   return breakpoints.slice(start).map(([, minimum, maximum]) =>
     `${query} (min-width:${minimum}px){${selector}{--arc-content-width:${maximum}px}}`

@@ -14,6 +14,10 @@ $$;
 -- Stage the site documents so their media can be inserted before theme reference checks run.
 create temporary table migration_sites(id text primary key, owner_id uuid not null, payload jsonb not null) on commit drop;
 \copy migration_sites(id,owner_id,payload) from 'sites.csv' with (format csv)
+-- Upgrade archived options in staging while preserving the source revision.
+update migration_sites set payload =
+  jsonb_set(payload #- '{theme,appyn}', '{theme,appfire}', public.studio_theme_options(payload))
+  where payload->'theme' ? 'appyn' and public.studio_theme_options(payload) is not null;
 alter table public.studio_sites disable trigger assign_site_revision;
 insert into public.studio_sites (id,owner_id,payload)
   select id,owner_id,payload - 'theme' from migration_sites;

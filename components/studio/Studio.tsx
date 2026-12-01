@@ -157,7 +157,7 @@ export function Studio({
     // The theme preview applies its own unsaved category edits to the original assignments.
     return route.view === "theme"
       ? records
-      : records.map((entry) => withCategory(site?.theme.appyn, entry));
+      : records.map((entry) => withCategory(site?.theme.appfire, entry));
   }, [workspace?.entries, site, route.view]);
   const media = useMemo(
     () => workspace?.media.filter((asset) => asset.siteId === site?.id) ?? [],
@@ -345,7 +345,7 @@ export function Studio({
     notify(`${target.name} deleted`);
   }
   async function saveEntry(e: Entry, expected?: string) {
-    const options = activeSite.theme.appyn;
+    const options = activeSite.theme.appfire;
     const display = withCategory(options, e);
     if (e.category.trim() && !display.category) {
       throw new Error(

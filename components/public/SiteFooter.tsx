@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronUp } from "lucide-react";
 import type { Site } from "@/lib/types";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { footerColumnTitle, footerCredit, getFooterColumns } from "@/lib/footer";
 import { footerMenuItems } from "./footer-menu";
 import { MenuAnchor } from "./CustomMenu";
@@ -65,7 +65,7 @@ function FooterCredit({ prefix, label, url }: ReturnType<typeof footerCredit>) {
 
 export function SiteFooter(props: Props) {
   const { site, entries, navigate } = props;
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const reference = options.referenceCatalog;
   const columns = getFooterColumns(options);
   const items = options.showFooterLinks === false ? [] : categoryMenuItems(site, entries, footerMenuItems(options, props.pages));

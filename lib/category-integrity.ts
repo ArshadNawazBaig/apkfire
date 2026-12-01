@@ -30,8 +30,8 @@ export function assignEntryCategory(
 }
 
 export function categoryHistoryChanged(previous: Site, next: Site) {
-  const before = previous.theme.appyn?.categoryChanges ?? [];
-  const after = next.theme.appyn?.categoryChanges ?? [];
+  const before = previous.theme.appfire?.categoryChanges ?? [];
+  const after = next.theme.appfire?.categoryChanges ?? [];
   return (
     before.length !== after.length ||
     before.some((rule, index) => {
@@ -55,7 +55,7 @@ export function requireDistinctCategories(
 ) {
   const assigned = new Map<string, string>();
   for (const name of siteCategoryNames(previous, entries)) {
-    const label = resolveCategory(next.theme.appyn, name);
+    const label = resolveCategory(next.theme.appfire, name);
     if (!label) continue;
     const key = categoryKey(label);
     const other = assigned.get(key);

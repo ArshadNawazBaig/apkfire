@@ -1,6 +1,6 @@
-import { disabledEntryAds, entryKind, getAppynOptions } from "./theme-defaults";
+import { disabledEntryAds, entryKind, getAppfireOptions } from "./theme-defaults";
 import { themeSectionEnabled } from "./theme-sections";
-import type { AppSection, AppynOptions, Block, ContentBox, Entry, Site } from "./types";
+import type { AppSection, AppfireOptions, Block, ContentBox, Entry, Site } from "./types";
 
 export function hasDownloadContent(blocks?: Block[]): blocks is Block[] {
   return Boolean(
@@ -28,7 +28,7 @@ export function withDownloadSection(sections: AppSection[]): AppSection[] {
 }
 
 export function appSectionsForView(
-  options: AppynOptions,
+  options: AppfireOptions,
   view: "entry" | "download" | "version",
 ): AppSection[] {
   let sections: AppSection[];
@@ -49,15 +49,15 @@ export function appSectionsForView(
 export function themeForEntry(site: Site, entry: Entry): Site {
   const hidden = disabledEntryAds(entry);
   if (!hidden.length) return site;
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const ads = { ...options.ads };
   for (const slot of hidden)
     ads[slot] = { desktop: "", mobile: "", alt: "", url: "" };
-  return { ...site, theme: { ...site.theme, appyn: { ...options, ads } } };
+  return { ...site, theme: { ...site.theme, appfire: { ...options, ads } } };
 }
 
 export function contentBoxesForView(
-  options: AppynOptions,
+  options: AppfireOptions,
   entry: Entry,
   view: "entry" | "download" | "version",
 ) {
@@ -75,7 +75,7 @@ export function customBoxesAt(
   view: "entry" | "download" | "version",
   shownSections?: readonly AppSection[],
 ) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const sections =
     shownSections ??
     (view === "entry" && (entry.type !== "post" || entryKind(entry) !== "app")

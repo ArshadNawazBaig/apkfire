@@ -6,19 +6,19 @@ import {
   siteCategoryNames,
 } from "@/lib/categories";
 import { CategoryManager } from "./CategoryManager";
-import type { AppynOptions, Entry, Site } from "@/lib/types";
+import type { AppfireOptions, Entry, Site } from "@/lib/types";
 import { CheckOption, Checklist, CountInput, Setting } from "./PanelFields";
 
 interface Props {
   site: Site;
   entries: Entry[];
-  options: AppynOptions;
-  onChange: (patch: Partial<AppynOptions>) => void;
+  options: AppfireOptions;
+  onChange: (patch: Partial<AppfireOptions>) => void;
 }
 
 export function SiteCategories({ site, entries, options, onChange }: Props) {
   const names = siteCategoryNames(
-    { ...site, theme: { ...site.theme, appyn: options } },
+    { ...site, theme: { ...site.theme, appfire: options } },
     entries
   );
   const choices = names.map((name) => ({ id: name, name }));

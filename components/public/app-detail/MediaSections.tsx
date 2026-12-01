@@ -23,7 +23,7 @@ export function ScreenshotGallery({
   }
   return (
     <>
-      <div className="appyn-screens">
+      <div className="appfire-screens">
         {images.map((s, i) => (
           <button
             type="button"
@@ -38,7 +38,7 @@ export function ScreenshotGallery({
       {index !== null && (
         <dialog
           ref={ref}
-          className="appyn-lightbox"
+          className="appfire-lightbox"
           aria-label="Screenshot viewer"
           onCancel={() => setIndex(null)}
           onKeyDown={(e) => {
@@ -100,21 +100,21 @@ export function AppVideo({ url }: { url: string }) {
         src={"https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1"}
         allow="autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
-        className="appyn-player"
+        className="appfire-player"
       />
     ) : (
-      <button className="appyn-video-poster" onClick={() => setPlay(true)}>
+      <button className="appfire-video-poster" onClick={() => setPlay(true)}>
         <Play size={30} />
         Play video
       </button>
     );
   if (/\.(mp4|webm|ogg)$/i.test(destination.pathname))
     return (
-      <video src={href} className="appyn-player" controls preload="none" />
+      <video src={href} className="appfire-player" controls preload="none" />
     );
   return (
     <a
-      className="appyn-action"
+      className="appfire-action"
       href={href}
       target="_blank"
       rel="noopener noreferrer"

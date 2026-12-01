@@ -7,7 +7,7 @@ import {
   siteCategoryNames,
 } from "@/lib/categories";
 import type { Site } from "@/lib/types";
-import { getAppynOptions } from "@/lib/theme-defaults";
+import { getAppfireOptions } from "@/lib/theme-defaults";
 import { defaultThemeLabels, themeSectionEnabled } from "@/lib/theme-sections";
 import {
   directoryPath,
@@ -37,7 +37,7 @@ function directoryTarget(
 ) {
   const target = readDirectoryTarget(params);
   if (!target.category) return target;
-  const name = resolveCategory(site.theme.appyn, target.category);
+  const name = resolveCategory(site.theme.appfire, target.category);
   if (!name) notFound();
   const kind = target.section === "blog" ? "blog" : "app";
   const posts = entries.filter(
@@ -53,7 +53,7 @@ function directoryTarget(
 }
 
 function directoryTitle(site: Site, target: DirectoryTarget) {
-  const { labels } = getAppynOptions(site.theme);
+  const { labels } = getAppfireOptions(site.theme);
   const searchTitle = labels.search && labels.search !== defaultThemeLabels.search
     ? labels.search
     : "Search results for";
@@ -114,7 +114,7 @@ export default async function PublicHome({ params, searchParams }: Props) {
     )
       notFound();
   }
-  const options = getAppynOptions(data.site.theme);
+  const options = getAppfireOptions(data.site.theme);
   const frame = frameCatalog(data.site, state.published, { blog: state.blog });
   const pageView = {
     published: frame.entries,

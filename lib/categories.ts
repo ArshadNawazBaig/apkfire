@@ -1,9 +1,9 @@
-import { referenceOrder } from "./appyn-reference-order";
+import { referenceOrder } from "./appfire-reference-order";
 import type {
-  AppynOptions,
+  AppfireOptions,
   CategoryChange,
   Entry,
-  SavedAppynOptions,
+  SavedAppfireOptions,
   Site,
 } from "./types";
 
@@ -12,9 +12,9 @@ export const maxCategoryLength = 120;
 export const maxCategoryChanges = 600;
 export const maxCategoryHistory = 3000;
 
-type CategoryOptions = Pick<SavedAppynOptions, "categoryChanges"> | undefined;
+type CategoryOptions = Pick<SavedAppfireOptions, "categoryChanges"> | undefined;
 type CategoryPatch = Pick<
-  AppynOptions,
+  AppfireOptions,
   "catalogCategories" | "categoryChanges" | "categories" | "homeCategories"
 >;
 type CategoryAction =
@@ -142,7 +142,7 @@ export function siteCategoryNames(
   site: Site,
   entries: readonly Pick<Entry, "siteId" | "type" | "category">[],
 ): string[] {
-  const saved = site.theme.appyn;
+  const saved = site.theme.appfire;
   return resolvedCategoryNames(saved, [
     ...(saved?.catalogCategories ?? []),
     ...(saved?.categories ?? []),
@@ -156,7 +156,7 @@ export function siteCategoryNames(
 }
 
 export function changeSiteCategory(
-  options: AppynOptions,
+  options: AppfireOptions,
   available: readonly string[],
   action: CategoryAction,
 ): ChangeResult {

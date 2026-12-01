@@ -1,8 +1,8 @@
 import { themeSectionEnabled } from "@/lib/theme-sections";
-import type { AppynOptions, MenuItem } from "@/lib/types";
+import type { AppfireOptions, MenuItem } from "@/lib/types";
 import type { EntrySummary } from "./paths";
 
-export function footerMenuItems(options: AppynOptions, pages: EntrySummary[]): MenuItem[] {
+export function footerMenuItems(options: AppfireOptions, pages: EntrySummary[]): MenuItem[] {
   if (options.menus.footer.length) return options.menus.footer;
   const items: MenuItem[] = [];
   if (!options.referenceCatalog) {

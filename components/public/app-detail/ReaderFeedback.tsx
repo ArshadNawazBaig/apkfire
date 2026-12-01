@@ -42,7 +42,7 @@ function FeedbackForm({
     setError("");
     try {
       await submitFeedback({
-        captchaToken:kind==="report"&&site.theme.appyn?.publishing?.recaptchaReports?await reportToken():undefined,
+        captchaToken:kind==="report"&&site.theme.appfire?.publishing?.recaptchaReports?await reportToken():undefined,
         siteId: site.id,
         entryId: entry.id,
         kind,
@@ -66,12 +66,12 @@ function FeedbackForm({
       </p>
     );
   return (
-    <form className="appyn-feedback-form" onSubmit={submit}>
+    <form className="appfire-feedback-form" onSubmit={submit}>
       {kind === "report" ? (
         <fieldset>
           <legend>Reason</legend>
           {reasons.map((r) => (
-            <label className="appyn-radio" key={r}>
+            <label className="appfire-radio" key={r}>
               <input
                 type="radio"
                 name="reason"
@@ -118,7 +118,7 @@ function FeedbackForm({
       {error && <p role="alert">{error}</p>}
       <div>
         <button
-          className="appyn-action"
+          className="appfire-action"
           type="submit"
           disabled={busy || preview}
         >
@@ -148,13 +148,13 @@ export function ReportApp({
   }, [open]);
   return (
     <>
-      <button className="appyn-report-button" onClick={() => setOpen(true)}>
+      <button className="appfire-report-button" onClick={() => setOpen(true)}>
         <CircleAlert size={14} />
         Report
       </button>
       {open && (
         <dialog
-          className="appyn-feedback-dialog"
+          className="appfire-feedback-dialog"
           ref={dialog}
           aria-label="Report this app"
           onCancel={() => setOpen(false)}
@@ -204,7 +204,7 @@ export function CommentSection({ site, entry, preview }: Context) {
         <p role="alert">
           {error}{" "}
           <button
-            className="appyn-read-more"
+            className="appfire-read-more"
             onClick={() => setAttempt((n) => n + 1)}
           >
             Try again
@@ -212,7 +212,7 @@ export function CommentSection({ site, entry, preview }: Context) {
         </p>
       )}
       {comments.length > 0 && (
-        <ol className="appyn-comments">
+        <ol className="appfire-comments">
           {comments.map((c) => (
             <li key={c.id}>
               <strong>{c.name}</strong>{" "}

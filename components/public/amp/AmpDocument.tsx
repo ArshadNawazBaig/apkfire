@@ -7,8 +7,8 @@ import {
   themeForEntry,
 } from "@/lib/entry-display";
 import { render } from "preact-render-to-string";
-import type { AppynOptions, Entry, Site } from "@/lib/types";
-import { entryKind, getAppynOptions } from "@/lib/theme-defaults";
+import type { AppfireOptions, Entry, Site } from "@/lib/types";
+import { entryKind, getAppfireOptions } from "@/lib/theme-defaults";
 import {
   defaultThemeLabels,
   themeSectionEnabled,
@@ -146,7 +146,7 @@ function WebsiteButton({
 }: {
   label: string;
   href: string;
-  layout: AppynOptions["downloadStyle"];
+  layout: AppfireOptions["downloadStyle"];
 }) {
   return (
     <p className={`website-download ${layout}`}>
@@ -177,7 +177,7 @@ function WebsiteButton({
   );
 }
 
-function Banner({ slot }: { slot: AppynOptions["ads"]["single"] }) {
+function Banner({ slot }: { slot: AppfireOptions["ads"]["single"] }) {
   if (!slot.mobile && !slot.desktop) return null;
   const alt = slot.alt || "Advertisement";
   const alternate = slot.mobile && slot.mobile !== slot.desktop;
@@ -228,7 +228,7 @@ function CustomAt({
 }
 
 function AppArticle({ site, entry, entries }: Props) {
-  const options = getAppynOptions(site.theme);
+  const options = getAppfireOptions(site.theme);
   const game = entry.blocks.find((block) => block.type === "game");
   if (!game || entry.type !== "post" || entryKind(entry) !== "app")
     return (
@@ -358,9 +358,9 @@ function AppArticle({ site, entry, entries }: Props) {
 }
 
 function AmpDocument({ site, entry: raw, entries: stored }: Props) {
-  const entry = withCategory(site.theme.appyn, raw);
-  const entries = stored.map((item) => withCategory(site.theme.appyn, item));
-  const options = getAppynOptions(site.theme);
+  const entry = withCategory(site.theme.appfire, raw);
+  const entries = stored.map((item) => withCategory(site.theme.appfire, item));
+  const options = getAppfireOptions(site.theme);
   const canonical = canonicalFor(site, entry);
   const isApp = entry.type === "post" && entryKind(entry) === "app";
   const search = !isApp && themeSectionEnabled(options, "search") && (
