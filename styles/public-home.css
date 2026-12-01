@@ -368,7 +368,7 @@
   background: #5c477e;
   display: grid;
   align-items: center;
-  min-height: 345px;
+  min-height: 410px;
 }
 .ap-hero:has(.ap-suggestions) {
   z-index: 1;
@@ -393,6 +393,9 @@
 }
 .ap-hero-inner > :is(h1, h2, p) {
   max-width: min(calc(100% - 20px), 730px);
+}
+.ap-site .ap-hero-inner > :is(h1, h2):only-child {
+  padding-block: 0;
 }
 .ap-site .ap-hero h1 {
   font: 600 40px/1.26 var(--arc-heading);
@@ -1159,7 +1162,7 @@
     width: 23px;
   }
   .ap-hero {
-    min-height: 320px;
+    min-height: 365px;
   }
   .ap-site .ap-hero h1 {
     font-size: 32px;
@@ -1226,10 +1229,6 @@
     scroll-behavior: auto !important;
   }
 }
-.ap-hero {
-  min-height: 410px;
-  align-items: start;
-}
 .ap-hero-media {
   position: absolute;
   inset: 0;
@@ -1268,9 +1267,6 @@
   }
 }
 @container (max-width:620px) {
-  .ap-hero {
-    min-height: 365px;
-  }
   .ap-wordmark {
     max-width: 39%;
     font-size: 23px;
