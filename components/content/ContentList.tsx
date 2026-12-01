@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   FileText,
   File,
+  ListFilter,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { categoryKey, uniqueCategoryNames } from "@/lib/categories";
 import type { Entry, Site } from "@/lib/types";
 import "@/styles/editor.css";
 
@@ -101,6 +104,10 @@ function DeleteDialog({
 
 const PAGE_SIZE = 10;
 
+function categoryOptionValue(name: string) {
+  return `category:${categoryKey(name)}`;
+}
+
 export function ContentList({
   site,
   entries,
@@ -110,20 +117,51 @@ export function ContentList({
   onDelete,
 }: ContentListProps) {
   const [status, setStatus] = useState<"all" | Entry["status"]>("all");
+  const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const title = kind === "post" ? "Posts" : "Pages";
   const TypeIcon = kind === "post" ? FileText : File;
-  const selected = entries.filter(
-    (entry) => entry.siteId === site.id && entry.type === kind,
+  const selected = useMemo(
+    () =>
+      entries.filter((entry) => entry.siteId === site.id && entry.type === kind),
+    [entries, site.id, kind],
   );
-  const filtered = selected
+  const categoryOptions = useMemo(() => {
+    const options = [{ value: "all", label: "All categories" }];
+    if (kind !== "post") return options;
+    const names = selected.map((entry) => entry.category);
+    if (names.some((name) => !categoryKey(name))) {
+      options.push({ value: categoryOptionValue(""), label: "Uncategorized" });
+    }
+    return options.concat(
+      uniqueCategoryNames(names)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({
+          value: categoryOptionValue(name),
+          label: name,
+          group: "Assigned categories",
+        })),
+    );
+  }, [kind, selected]);
+  const activeCategory = categoryOptions.some((option) => option.value === category)
+    ? category
+    : "all";
+  const categoryEntries = useMemo(
+    () =>
+      activeCategory === "all"
+        ? selected
+        : selected.filter((entry) => categoryOptionValue(entry.category) === activeCategory),
+    [selected, activeCategory],
+  );
+  const searchTerm = query.trim().toLowerCase();
+  const filtered = categoryEntries
     .filter(
       (entry) =>
         (status === "all" || entry.status === status) &&
         [entry.title, entry.slug, entry.category].some((field) =>
-          field.toLowerCase().includes(query.trim().toLowerCase()),
+          field.toLowerCase().includes(searchTerm),
         ),
     )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -135,6 +173,7 @@ export function ContentList({
   );
   function clearFilters() {
     setStatus("all");
+    setCategory("all");
     setQuery("");
     setPage(0);
   }
@@ -163,6 +202,7 @@ export function ContentList({
         <div className="cms-list-toolbar">
           <div
             className="cms-tabs"
+            role="group"
             aria-label={`Filter ${title.toLowerCase()} by status`}
           >
             {(["all", "published", "draft"] as const).map((item) => (
@@ -182,33 +222,53 @@ export function ContentList({
                     : "Published"}
                 <span>
                   {item === "all"
-                    ? selected.length
-                    : selected.filter((entry) => entry.status === item).length}
+                    ? categoryEntries.length
+                    : categoryEntries.filter((entry) => entry.status === item).length}
                 </span>
               </button>
             ))}
           </div>
-          <div className="cms-search">
-            <Search size={16} />
-            <input
-              aria-label={`Search ${title.toLowerCase()}`}
-              value={query}
-              placeholder={`Search ${title.toLowerCase()}…`}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(0);
-              }}
-            />
-            {query && (
-              <button
-                type="button"
-                className="cms-icon-btn"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-              >
-                <X size={14} />
-              </button>
+          <div className="cms-list-filters">
+            {kind === "post" && (
+              <div className="cms-category-control" data-filtered={activeCategory !== "all" || undefined}>
+                <ListFilter size={16} aria-hidden="true" />
+                <Dropdown
+                  aria-label="Filter posts by category"
+                  className="cms-select cms-category-filter"
+                  value={activeCategory}
+                  options={categoryOptions}
+                  onValueChange={(value) => {
+                    setCategory(value);
+                    setPage(0);
+                  }}
+                />
+              </div>
             )}
+            <div className="cms-search">
+              <Search size={16} />
+              <input
+                aria-label={`Search ${title.toLowerCase()}`}
+                value={query}
+                placeholder={`Search ${title.toLowerCase()}…`}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="cms-icon-btn"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    setPage(0);
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {items.length > 0 ? (
@@ -308,7 +368,7 @@ export function ContentList({
             </h2>
             <p>
               {selected.length
-                ? "Try a different search or status."
+                ? "Try a different search or clear your filters."
                 : `Create a ${kind} for ${site.name} and publish it when you're ready.`}
             </p>
             <button
