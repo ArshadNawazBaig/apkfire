@@ -8,7 +8,7 @@ import {
   imageUrl as image,
 } from "./field-validation";
 import { block, boxList } from "./block-validation";
-import { categoryName, categoryNameError, maxCategoryLength } from "./categories";
+import { categoryKey, categoryName, categoryNameError, maxCategoryLength } from "./categories";
 import { entryAdPlacements } from "./theme-defaults";
 export { idSchema } from "./field-validation";
 
@@ -24,6 +24,24 @@ const font = z
   .min(1)
   .max(150)
   .regex(/^[\w ,"'-]+$/, "Choose a valid font family.");
+const directoryShare = z.object({
+  kind: z.enum(["blog", "games", "category", "developer", "tag", "search"]),
+  topic: z.string().trim().min(1).max(150).optional(),
+  title: z.string().trim().max(250),
+  description: z.string().trim().max(700),
+}).refine(
+  (share) => !share.topic || ["category", "developer", "tag"].includes(share.kind),
+  "Only category, developer and tag previews can specify a topic.",
+);
+const directoryShares = z.array(directoryShare).max(500).refine((shares) => {
+  const keys = shares.map(({ kind, topic = "" }) =>
+    JSON.stringify([kind, kind === "category" ? categoryKey(topic) : topic]),
+  );
+  return new Set(keys).size === shares.length;
+}, "Each directory can have one link preview.").transform((shares) =>
+  shares.filter((share) => share.title || share.description),
+);
+
 const theme = z.preprocess((value) => currentThemeKey(value), z.object({
   name: z.string().trim().min(1).max(100),
   appfire: appfireSchema.optional(),
@@ -36,6 +54,9 @@ const theme = z.preprocess((value) => currentThemeKey(value), z.object({
   showHero: z.boolean(),
   heroTitle: z.string().max(250),
   heroSubtitle: z.string().max(700),
+  shareTitle: z.string().trim().max(250).optional(),
+  shareDescription: z.string().trim().max(700).optional(),
+  directoryShares: directoryShares.optional(),
 }));
 export const siteSchema = z.object({
   id: idSchema,
@@ -88,6 +109,8 @@ export const entrySchema = z.object({
   seo: z.object({
     title: z.string().max(300),
     description: z.string().max(1500),
+    shareTitle: z.string().trim().max(250).optional(),
+    shareDescription: z.string().trim().max(700).optional(),
     canonical: z
       .string()
       .max(2048)

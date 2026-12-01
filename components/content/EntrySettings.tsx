@@ -193,6 +193,29 @@ export function EntrySettings({
             </small>
           </label>
           <label className="cms-label">
+            Share title
+            <input
+              className="cms-input"
+              maxLength={250}
+              placeholder={draft.seo.title || draft.title || "Link preview title"}
+              value={draft.seo.shareTitle ?? ""}
+              onChange={(e) => changeSeo({ shareTitle: e.target.value })}
+            />
+            <small>Used when this link is shared. Leave blank to use the SEO title or entry title.</small>
+          </label>
+          <label className="cms-label">
+            Share description
+            <textarea
+              className="cms-input"
+              maxLength={700}
+              rows={3}
+              placeholder={draft.seo.description || draft.excerpt || "Link preview description"}
+              value={draft.seo.shareDescription ?? ""}
+              onChange={(e) => changeSeo({ shareDescription: e.target.value })}
+            />
+            <small>Leave blank to generate the preview from the meta description, excerpt or page content.</small>
+          </label>
+          <label className="cms-label">
             Canonical URL
             <input
               className="cms-input"

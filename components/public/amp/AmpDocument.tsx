@@ -17,7 +17,7 @@ import {
 import { themeFontFamily } from "@/lib/theme-font";
 import { themeContainerCss, themeContentWidth, themePageGutter } from "@/lib/theme-layout";
 import { neonConfigured } from "@/lib/server-config";
-import { canonicalFor, schemaGraph } from "../PublicMetadata";
+import { canonicalFor, entryShareText, publicUrl, schemaGraph } from "../PublicMetadata";
 import { withCategory } from "@/lib/categories";
 import { entryPath, sitePath, type EntrySummary } from "../paths";
 import {
@@ -362,6 +362,8 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
   const entries = stored.map((item) => withCategory(site.theme.appfire, item));
   const options = getAppfireOptions(site.theme);
   const canonical = canonicalFor(site, entry);
+  const share = entryShareText(site, entry);
+  const shareImage = entry.coverImage || options.covers[0];
   const isApp = entry.type === "post" && entryKind(entry) === "app";
   const search = !isApp && themeSectionEnabled(options, "search") && (
     <AmpSearch site={site} slug={entry.slug} label={options.labels.search || defaultThemeLabels.search} />
@@ -420,6 +422,16 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
           })}
         <title>{entry.seo.title || entry.title}</title>
         <link rel="canonical" href={canonical} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:type" content={entry.type === "post" ? "article" : "website"} />
+        <meta property="og:site_name" content={site.name} />
+        <meta property="og:title" content={share.title} />
+        <meta property="og:description" content={share.description} />
+        <meta name="twitter:card" content={shareImage ? "summary_large_image" : "summary"} />
+        <meta name="twitter:title" content={share.title} />
+        <meta name="twitter:description" content={share.description} />
+        {shareImage && <meta property="og:image" content={publicUrl(site, shareImage)} />}
+        {shareImage && <meta name="twitter:image" content={publicUrl(site, shareImage)} />}
         {options.favicon && <link rel="icon" href={options.favicon} />}
         <meta
           name="viewport"

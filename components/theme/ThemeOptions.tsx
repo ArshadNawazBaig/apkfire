@@ -7,6 +7,7 @@ import { GridColumns } from "./GridColumns";
 import { SiteCategories } from "./SiteCategories";
 import { PostSidebarEditor } from "./PostSidebarEditor";
 import { FooterEditor } from "./FooterEditor";
+import { DirectoryShareEditor } from "./DirectoryShareEditor";
 import { ThemeSectionsEditor } from "./ThemeSectionsEditor";
 import { Plus } from "lucide-react";
 import { CaptchaOption } from "./CaptchaOption";
@@ -452,6 +453,35 @@ export function ThemeOptions({
             onChange={(heroSubtitle) => onTheme({ heroSubtitle })}
           />
         </Setting>
+        <Setting
+          label="Homepage share title"
+          help="Leave blank to use the homepage heading, or the website name if the heading is empty."
+        >
+          <TextInput
+            label="Homepage share title"
+            value={theme.shareTitle ?? ""}
+            maxLength={250}
+            onChange={(shareTitle) => onTheme({ shareTitle })}
+          />
+        </Setting>
+        <Setting
+          label="Homepage share description"
+          help="Leave blank to use the website description, or the homepage description if the website description is empty."
+        >
+          <TextInput
+            label="Homepage share description"
+            value={theme.shareDescription ?? ""}
+            maxLength={700}
+            multiline
+            onChange={(shareDescription) => onTheme({ shareDescription })}
+          />
+        </Setting>
+        <DirectoryShareEditor
+          key={site.id}
+          site={{ ...site, theme }}
+          entries={entries}
+          onChange={(directoryShares) => onTheme({ directoryShares })}
+        />
         <Setting
           label="Cover images"
           help="Choose up to five wide images for the homepage subheader."

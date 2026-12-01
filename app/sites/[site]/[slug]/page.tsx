@@ -9,6 +9,7 @@ import {
   appOrigin,
   publicUrl,
   canonicalFor,
+  gameSubpageMetadata,
   siteMetadata,
 } from "@/components/public/PublicMetadata";
 import { loadEntry } from "../get-site";
@@ -23,14 +24,9 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
   const { site: siteSlug, slug } = await params;
   const { site, entry } = await loadEntry(siteSlug, slug);
-  const base = siteMetadata(site, entry);
   return (await searchParams).download === "links"
-    ? {
-        ...base,
-        title: "Download links · " + entry.title,
-        robots: { index: false, follow: true },
-      }
-    : base;
+    ? gameSubpageMetadata(site, entry)
+    : siteMetadata(site, entry);
 }
 export default async function PublicEntry({ params, searchParams }: Props) {
   const { site, slug } = await params;

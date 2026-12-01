@@ -78,6 +78,8 @@ const baseBlock = z
     mod: z.boolean().optional(),
     news: z.string().max(50000).optional(),
     videoUrl: secureLink.optional(),
+    downloadShareTitle: z.string().trim().max(250).optional(),
+    downloadShareDescription: z.string().trim().max(700).optional(),
     downloads: z
       .array(
         z.object({
@@ -95,6 +97,8 @@ const baseBlock = z
       .array(
         z.object({
           version: z.string().trim().min(1).max(80),
+          shareTitle: z.string().trim().max(250).optional(),
+          shareDescription: z.string().trim().max(700).optional(),
           date: z.union([z.literal(""), z.iso.date()]),
           size: z.string().max(80).optional(),
           android: z.string().max(120).optional(),

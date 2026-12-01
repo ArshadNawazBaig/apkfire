@@ -279,6 +279,18 @@ export function entryKind(
 }
 
 export function normalizeEditedSite(site: Site, previous?: Site): Site {
+  // Older editors omit share settings. An empty string from the current editor clears an override.
+  if (previous) {
+    site = {
+      ...site,
+      theme: {
+        ...site.theme,
+        shareTitle: site.theme.shareTitle ?? previous.theme.shareTitle,
+        shareDescription: site.theme.shareDescription ?? previous.theme.shareDescription,
+        directoryShares: site.theme.directoryShares ?? previous.theme.directoryShares,
+      },
+    };
+  }
   if (!site.theme.appfire && previous?.theme.appfire) {
     const upgraded = normalizeSite(site);
     return normalizeSite({

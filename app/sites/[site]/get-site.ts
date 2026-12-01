@@ -24,7 +24,8 @@ export const findReaderSite = cache(async (slug: string) => {
     return null;
   const connected = neonConfigured();
   const hostname = record.hostname;
-  const theme = record.site.theme;
+  // Only the server needs the complete list of directory preview overrides.
+  const { directoryShares, ...theme } = record.site.theme;
   const options = theme.appfire;
   const covers = options?.covers.filter(Boolean).slice(0, 5) ?? [];
   // Publisher-only import settings and file-server URL templates stay on the server.
@@ -43,6 +44,7 @@ export const findReaderSite = cache(async (slug: string) => {
   } : theme;
   return {
     ...record,
+    directoryShares,
     site: {
       ...record.site,
       theme: publicTheme,
@@ -62,8 +64,8 @@ export async function loadSite(slug: string) {
 }
 
 export async function loadDirectory(slug: string) {
-  const { site, revision } = await loadSite(slug);
-  return { site, revision, entries: await getPublishedCards(site.id, revision) };
+  const { site, revision, directoryShares } = await loadSite(slug);
+  return { site, revision, directoryShares, entries: await getPublishedCards(site.id, revision) };
 }
 
 export const loadEntry = cache(async (siteSlug: string, entrySlug: string) => {

@@ -6,7 +6,7 @@ import {
   sameCategory,
   siteCategoryNames,
 } from "@/lib/categories";
-import type { Site } from "@/lib/types";
+import type { DirectoryShare, Site } from "@/lib/types";
 import { getAppfireOptions } from "@/lib/theme-defaults";
 import { defaultThemeLabels, themeSectionEnabled } from "@/lib/theme-sections";
 import {
@@ -70,16 +70,45 @@ function directoryTitle(site: Site, target: DirectoryTarget) {
   return [label, target.page ? "Page " + target.page : "", site.name].filter(Boolean).join(" · ");
 }
 
+function directoryShareText(site: Site, target: DirectoryTarget, overrides: DirectoryShare[] = []) {
+  const kind = target.q ? "search" : target.developer ? "developer" :
+    target.tag ? "tag" : target.category ? "category" : target.section;
+  if (!kind) {
+    const heading = site.theme.shareTitle?.trim() || site.theme.heroTitle?.trim() || site.name;
+    return {
+      title: target.page ? `${heading} · Page ${target.page}` : heading,
+      description: site.theme.shareDescription?.trim() || site.description.trim() ||
+        site.theme.heroSubtitle.trim() || `Visit ${site.name}.`,
+    };
+  }
+  const topic = target.q || target.developer || target.tag || target.category ||
+    (kind === "blog" ? getAppfireOptions(site.theme).labels.blog || "Blog" : "Games");
+  const rules = overrides.filter((rule) => rule.kind === kind);
+  const exact = rules.find((rule) => rule.topic && (kind === "category"
+    ? sameCategory(resolveCategory(site.theme.appfire, rule.topic) ?? "", topic)
+    : rule.topic === topic));
+  const defaults = rules.find((rule) => !rule.topic);
+  const expand = (template: string) =>
+    template.replace(/\{(site|topic)\}/g, (_, key) => key === "site" ? site.name : topic);
+  const title = exact?.title || defaults?.title;
+  const description = exact?.description || defaults?.description;
+  return {
+    title: title ? expand(title) + (target.page ? ` · Page ${target.page}` : "") : directoryTitle(site, target),
+    description: description ? expand(description) : `Browse ${topic} on ${site.name}.`,
+  };
+}
+
 export async function generateMetadata({
   params,
   searchParams,
 }: Props): Promise<Metadata> {
-  const { site, entries } = await loadDirectory((await params).site);
+  const { site, entries, directoryShares } = await loadDirectory((await params).site);
   const target = directoryTarget(site, entries, await searchParams);
   const featured = entries
     .filter((e) => e.type === "post" && e.coverImage)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   const base = siteMetadata(site, undefined, featured?.coverImage);
+  const share = directoryShareText(site, target, directoryShares);
   if (
     !target.q &&
     !target.category &&
@@ -87,16 +116,21 @@ export async function generateMetadata({
     !target.tag &&
     !target.section &&
     !target.page
-  )
-    return base;
+  ) {
+    return {
+      ...base,
+      openGraph: { ...base.openGraph, ...share },
+      twitter: { ...base.twitter, ...share },
+    };
+  }
   const title = directoryTitle(site, target);
   const url = publicUrl(site, directoryPath(site, target));
   return {
     ...base,
     title: { absolute: title },
     alternates: { canonical: url },
-    openGraph: { ...base.openGraph, title, url },
-    twitter: { ...base.twitter, title },
+    openGraph: { ...base.openGraph, ...share, url },
+    twitter: { ...base.twitter, ...share },
     robots: { index: !target.q, follow: true },
   };
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticlePage } from "@/components/public/ArticlePage";
-import { appOrigin, canonicalFor, siteMetadata } from "@/components/public/PublicMetadata";
+import { appOrigin, canonicalFor, gameSubpageMetadata } from "@/components/public/PublicMetadata";
 import { articleCatalog } from "../../article-catalog";
 import { loadEntry } from "../../get-site";
 export const dynamic = "force-dynamic";
@@ -22,11 +22,7 @@ async function get({ params }: Props) {
 }
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const { site, entry } = await get(p);
-  return {
-    ...siteMetadata(site, entry),
-    title: "Download links · " + entry.title,
-    robots: { index: false, follow: true },
-  };
+  return gameSubpageMetadata(site, entry);
 }
 export default async function Downloads(p: Props) {
   const [{ site, entry, revision }, { start }] = await Promise.all([

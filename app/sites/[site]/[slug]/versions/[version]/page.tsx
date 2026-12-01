@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticlePage } from "@/components/public/ArticlePage";
-import { appOrigin, publicUrl, siteMetadata } from "@/components/public/PublicMetadata";
+import { appOrigin, gameSubpageMetadata, publicUrl } from "@/components/public/PublicMetadata";
 import {
   versionPath,
   versionKey,
 } from "@/components/public/app-detail/app-links";
 import { articleCatalog } from "../../../article-catalog";
-import { getAppfireOptions } from "@/lib/theme-defaults";
 import { loadEntry } from "../../../get-site";
 export const dynamic = "force-dynamic";
 type Props = {
@@ -27,17 +26,7 @@ async function get({ params }: Props) {
 }
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const { site, entry, history, url } = await get(p);
-  const title = entry.title + " · " + history.version;
-  return {
-    ...siteMetadata(site, entry),
-    title,
-    alternates: { canonical: url },
-    robots: {
-      index: !entry.seo.noindex && !getAppfireOptions(site.theme).noindexVersions,
-      follow: true,
-    },
-    openGraph: { title, url, siteName: site.name, type: "website" },
-  };
+  return gameSubpageMetadata(site, entry, { history, url });
 }
 export default async function History(p: Props) {
   const { site, entry, revision, index, url } = await get(p);

@@ -61,6 +61,28 @@ function Remove({ label, onClick }: { label: string; onClick: () => void }) {
     </button>
   );
 }
+function PageShareFields({ page, title, description, changeTitle, changeDescription }: {
+  page: string;
+  title?: string;
+  description?: string;
+  changeTitle: (value: string) => void;
+  changeDescription: (value: string) => void;
+}) {
+  return (
+    <>
+      <label className="cms-label">
+        {page} share title
+        <input className="cms-input" maxLength={250} value={title ?? ""}
+          placeholder="Use automatic title" onChange={(event) => changeTitle(event.target.value)} />
+      </label>
+      <label className="cms-label">
+        {page} share description
+        <textarea className="cms-input" maxLength={700} rows={3} value={description ?? ""}
+          placeholder="Use automatic description" onChange={(event) => changeDescription(event.target.value)} />
+      </label>
+    </>
+  );
+}
 function mapItem<T>(items: T[], index: number, patch: Partial<T>) {
   return items.map((item, i) => (i === index ? { ...item, ...patch } : item));
 }
@@ -314,6 +336,11 @@ export function GameFields({ block, update, media, onUpload }: Props) {
             allowGame={false}
           />
         </div>
+        <PageShareFields
+          page="Download page" title={block.downloadShareTitle} description={block.downloadShareDescription}
+          changeTitle={(downloadShareTitle) => update({ downloadShareTitle })}
+          changeDescription={(downloadShareDescription) => update({ downloadShareDescription })}
+        />
       </Details>
       <Details title="Catalog files" count={downloads.length}>
         {downloads.map((link, index) => (
@@ -454,6 +481,11 @@ export function GameFields({ block, update, media, onUpload }: Props) {
                 }
               />
             </label>
+            <PageShareFields
+              page="Version page" title={version.shareTitle} description={version.shareDescription}
+              changeTitle={(shareTitle) => update({ versions: mapItem(versions, index, { shareTitle }) })}
+              changeDescription={(shareDescription) => update({ versions: mapItem(versions, index, { shareDescription }) })}
+            />
           </div>
         ))}
         {versions.length < 100 && (

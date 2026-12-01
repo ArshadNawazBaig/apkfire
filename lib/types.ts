@@ -181,6 +181,8 @@ export interface AppScreenshot {
   alt: string;
 }
 export interface AppVersion {
+  shareTitle?: string;
+  shareDescription?: string;
   size?: string;
   android?: string;
   version: string;
@@ -193,6 +195,13 @@ export type SavedAppfireOptions = Omit<AppfireOptions, "catalogCategories" | "ca
   websiteButtonText?: string;
 };
 
+export interface DirectoryShare {
+  kind: "blog" | "games" | "category" | "developer" | "tag" | "search";
+  topic?: string;
+  title: string;
+  description: string;
+}
+
 export interface Theme {
   name: string;
   accent: string;
@@ -204,6 +213,9 @@ export interface Theme {
   showHero: boolean;
   heroTitle: string;
   heroSubtitle: string;
+  shareTitle?: string;
+  shareDescription?: string;
+  directoryShares?: DirectoryShare[];
   appfire?: SavedAppfireOptions;
 }
 
@@ -270,6 +282,8 @@ export interface Block {
   news?: string;
   videoUrl?: string;
   downloads?: AppLink[];
+  downloadShareTitle?: string;
+  downloadShareDescription?: string;
   downloadContent?: Block[];
   screenshots?: AppScreenshot[];
   versions?: AppVersion[];
@@ -278,6 +292,8 @@ export interface Block {
 export interface Seo {
   title: string;
   description: string;
+  shareTitle?: string;
+  shareDescription?: string;
   canonical: string;
   noindex: boolean;
 }

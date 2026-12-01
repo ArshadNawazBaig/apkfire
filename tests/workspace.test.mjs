@@ -550,6 +550,133 @@ test("Appfire branding applies to fresh and existing starters while preserving c
   }
 });
 
+test("homepage link previews use the website's saved sharing fields and fallbacks", async (t) => {
+  const { base } = await testServer(t);
+  const workspaceUrl = base + "/api/workspace";
+  const workspace = async () => (await fetch(workspaceUrl)).json();
+  const { sites, entries } = await workspace();
+  let site = sites[0];
+  const root = base + "/sites/" + site.slug;
+
+  async function preview(path, { searchSeo, canonicalPath = path, graphPath = canonicalPath } = {}) {
+    const response = await fetch(root + path, { headers: { "User-Agent": "WhatsApp/2.24.20.89" } });
+    assert.equal(response.status, 200);
+    const head = (await response.text()).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
+    assert.ok(head);
+    const canonical = head.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+    const graphUrl = head.match(/<meta property="og:url" content="([^"]*)"/)?.[1];
+    assert.equal(canonical?.replaceAll("&amp;", "&"), root + canonicalPath);
+    assert.equal(graphUrl?.replaceAll("&amp;", "&"), root + graphPath);
+    if (searchSeo) {
+      assert.equal(head.match(/<title>([^<]*)<\/title>/)?.[1], searchSeo.title);
+      assert.equal(head.match(/<meta name="description" content="([^"]*)"/)?.[1], searchSeo.description);
+    }
+    return Object.fromEntries(
+      [...head.matchAll(/<meta (?:property|name)="((?:og|twitter):(?:title|description)|og:site_name)" content="([^"]*)"/g)]
+        .map(([, key, value]) => [key, value]),
+    );
+  }
+  async function write(change) {
+    const response = await fetch(workspaceUrl, {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json", Prefer: "return=changes" },
+      body: JSON.stringify(change),
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  async function save(theme, description = site.description) {
+    site = (await write({
+      action: "saveSite", site: { ...site, description, theme: { ...site.theme, ...theme } },
+      expectedRevision: site.revision ?? null,
+    })).site;
+  }
+  async function assertPreview(path, title, description, expectations) {
+    assert.deepEqual(await preview(path, expectations), {
+      "og:title": title, "twitter:title": title, "og:site_name": site.name,
+      "og:description": description, "twitter:description": description,
+    });
+  }
+
+  const shareTitle = "Printable reading guides";
+  const shareDescription = "Find a reading guide for your next book.";
+  const heroTitle = "The reading room";
+  const heroSubtitle = "Explore the latest guides from our editors.";
+  await save({
+    heroTitle, heroSubtitle, shareTitle, shareDescription,
+    appfire: { ...site.theme.appfire, amp: true, directVersionLinks: false },
+  }, "Our website description.");
+  const persisted = (await workspace()).sites.find((item) => item.id === site.id);
+  assert.equal(persisted.theme.shareTitle, shareTitle);
+  assert.equal(persisted.theme.shareDescription, shareDescription);
+  await assertPreview("", shareTitle, shareDescription);
+
+  for (const type of ["post", "page"]) {
+    let entry = entries.find((item) => item.siteId === site.id && item.status === "published" && item.type === type
+      && (type === "page" || item.blocks.some((block) => block.type === "game")));
+    assert.ok(entry);
+    const title = "Search title for this " + type;
+    const description = "Search description for this " + type + ".";
+    const sharing = { shareTitle: "Sharing a " + type, shareDescription: "A shared " + type + " description." };
+    async function saveSeo(fields) {
+      entry = (await write({
+        action: "saveEntry", siteId: site.id, expectedUpdatedAt: entry.updatedAt,
+        entry: { ...entry, seo: { ...entry.seo, ...fields } },
+      })).entry;
+    }
+    await saveSeo({ title, description, canonical: "", ...sharing });
+    const path = "/" + entry.slug;
+    await assertPreview(path, sharing.shareTitle, sharing.shareDescription, { searchSeo: { title, description } });
+    await assertPreview(path + "/amp", sharing.shareTitle, sharing.shareDescription, { canonicalPath: path });
+    if (type === "post") {
+      const game = entry.blocks.find((block) => block.type === "game");
+      const release = { version: "1.2", date: "2024-08-01", url: "", shareTitle: "Earlier release", shareDescription: "About version 1.2." };
+      const edited = { ...game, versions: [release], downloadShareTitle: "Download guide", downloadShareDescription: "Get the current release." };
+      entry = (await write({
+        action: "saveEntry", siteId: site.id, expectedUpdatedAt: entry.updatedAt,
+        entry: { ...entry, blocks: entry.blocks.map((block) => block.id === game.id ? edited : block) },
+      })).entry;
+      const downloadPath = path + "/download";
+      for (const url of [downloadPath, path + "?download=links"]) {
+        await assertPreview(url, edited.downloadShareTitle, edited.downloadShareDescription, { canonicalPath: path, graphPath: downloadPath });
+      }
+      const markup = await (await fetch(root + path)).text();
+      const versionLink = markup.match(/href="([^"]*\/versions\/1\.2-[a-z0-9]+)"/)?.[1];
+      assert.ok(versionLink, "Expected a link to release 1.2 on the app page");
+      const versionPath = new URL(versionLink, root).href.slice(root.length);
+      await assertPreview(versionPath, release.shareTitle, release.shareDescription);
+      const legacy = structuredClone(entry);
+      const legacyGame = legacy.blocks.find((block) => block.id === game.id);
+      delete legacyGame.downloadShareTitle;
+      delete legacyGame.downloadShareDescription;
+      delete legacyGame.versions[0].shareTitle;
+      delete legacyGame.versions[0].shareDescription;
+      entry = (await write({
+        action: "saveEntry", siteId: site.id, expectedUpdatedAt: entry.updatedAt, entry: legacy,
+      })).entry;
+      const savedGame = entry.blocks.find((block) => block.id === game.id);
+      assert.equal(savedGame.downloadShareTitle, edited.downloadShareTitle);
+      assert.equal(savedGame.downloadShareDescription, edited.downloadShareDescription);
+      assert.deepEqual(savedGame.versions, [release]);
+    }
+    await saveSeo({ shareTitle: "", shareDescription: "" });
+    await assertPreview("/" + entry.slug, title, description);
+  }
+
+  await save({ directoryShares: [
+    { kind: "blog", title: "Stories from {site}", description: "News from our editors." },
+    { kind: "category", topic: "Action", title: "{topic} picks", description: "The {site} guide to {topic}." },
+  ] });
+  await assertPreview("?section=blog", "Stories from " + site.name, "News from our editors.");
+  await assertPreview("?category=Action", "Action picks", "The " + site.name + " guide to Action.");
+  await assertPreview("", shareTitle, shareDescription);
+
+  await save({ shareTitle: " ", shareDescription: " " }, "  Our website description.  ");
+  await assertPreview("", heroTitle, "Our website description.");
+  await save({ heroTitle: "" }, "  ");
+  await assertPreview("", site.name, heroSubtitle);
+});
+
 test(
   "workspace API protects revisions and returns scoped change receipts",
   { timeout: 90000 },

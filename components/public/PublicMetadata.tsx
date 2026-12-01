@@ -3,7 +3,7 @@ import { withCategory } from "@/lib/categories";
 import { plainInlineText } from "@/lib/inline-format";
 import { softwareCategory } from "@/lib/software-category";
 import type { Metadata } from "next";
-import type { Entry, Site } from "@/lib/types";
+import type { AppVersion, Entry, Site } from "@/lib/types";
 import { getAppfireOptions, entryKind } from "@/lib/theme-defaults";
 import { gameStoreUrl } from "./GameDetails";
 import { type EntrySummary, entryPath, platformSitePath, sitePath } from "./paths";
@@ -45,6 +45,16 @@ export function canonicalFor(site: Site, entry?: { slug: string; seo?: { canonic
   return publicUrl(site, entry ? entryPath(site, entry) : sitePath(site));
 }
 
+export function entryShareText(site: Site, entry: Entry) {
+  const firstParagraph = entry.blocks.find((block) => block.type === "paragraph" && block.text.trim());
+  return {
+    title: entry.seo.shareTitle?.trim() || entry.seo.title.trim() || `${entry.title} · ${site.name}`,
+    description: entry.seo.shareDescription?.trim() || entry.seo.description.trim() ||
+      entry.excerpt.trim() || (firstParagraph && plainInlineText(firstParagraph).trim().slice(0, 300)) ||
+      site.description.trim() || `Read ${entry.title} on ${site.name}.`,
+  };
+}
+
 export function siteMetadata(
   site: Site,
   entry?: Entry,
@@ -55,6 +65,7 @@ export function siteMetadata(
     : site.name;
   const description =
     entry?.seo.description || entry?.excerpt || site.description;
+  const share = entry ? entryShareText(site, entry) : { title, description };
   const url = canonicalFor(site, entry);
   const options = getAppfireOptions(site.theme);
   const image = entry?.coverImage || siteImage || options.covers[0];
@@ -81,8 +92,7 @@ export function siteMetadata(
       },
     },
     openGraph: {
-      title,
-      description,
+      ...share,
       url,
       siteName: site.name,
       images,
@@ -97,14 +107,36 @@ export function siteMetadata(
     },
     twitter: {
       card: images.length ? "summary_large_image" : "summary",
-      title,
-      description,
+      ...share,
       images,
     },
   };
 }
 
 type Collection = { url: string; name: string };
+
+export function gameSubpageMetadata(site: Site, entry: Entry, release?: { history: AppVersion; url: string }): Metadata {
+  const base = siteMetadata(site, entry);
+  const parent = entryShareText(site, entry);
+  const game = entry.blocks.find((block) => block.type === "game");
+  const title = release ? `${entry.title} · ${release.history.version}` : `Download links · ${entry.title}`;
+  const url = release?.url ?? publicUrl(site, entryPath(site, entry) + "/download");
+  const share = release ? {
+    title: release.history.shareTitle?.trim() || `${parent.title} · ${release.history.version}`,
+    description: release.history.shareDescription?.trim() || parent.description,
+  } : {
+    title: game?.downloadShareTitle?.trim() || `Download links · ${parent.title}`,
+    description: game?.downloadShareDescription?.trim() || parent.description,
+  };
+  return {
+    ...base,
+    title,
+    alternates: release ? { canonical: url } : base.alternates,
+    robots: { index: !!release && !entry.seo.noindex && !getAppfireOptions(site.theme).noindexVersions, follow: true },
+    openGraph: { ...base.openGraph, ...share, url },
+    twitter: { ...base.twitter, ...share },
+  };
+}
 
 export function schemaGraph(
   site: Site,
