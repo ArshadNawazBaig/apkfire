@@ -54,8 +54,6 @@ const theme = z.preprocess((value) => currentThemeKey(value), z.object({
   showHero: z.boolean(),
   heroTitle: z.string().max(250),
   heroSubtitle: z.string().max(700),
-  shareTitle: z.string().trim().max(250).optional(),
-  shareDescription: z.string().trim().max(700).optional(),
   directoryShares: directoryShares.optional(),
 }));
 export const siteSchema = z.object({

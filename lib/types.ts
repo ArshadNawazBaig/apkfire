@@ -211,8 +211,6 @@ export interface Theme {
   showHero: boolean;
   heroTitle: string;
   heroSubtitle: string;
-  shareTitle?: string;
-  shareDescription?: string;
   directoryShares?: DirectoryShare[];
   appfire?: SavedAppfireOptions;
 }

@@ -197,7 +197,7 @@ export function SiteForm({
           onChange={(e) => update("description", e.target.value)}
           placeholder="What can readers find on this website?"
         />
-        <small>Used for the homepage search description.</small>
+        <small>Used in homepage previews when the homepage description in Theme studio is blank.</small>
       </label>
       {error && (
         <p className="form-error cms-message cms-error" role="alert">

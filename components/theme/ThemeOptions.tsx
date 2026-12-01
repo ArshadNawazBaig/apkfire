@@ -436,7 +436,7 @@ export function ThemeOptions({
             onChange={(showHero) => onTheme({ showHero })}
           />
         </Setting>
-        <Setting label="Title">
+        <Setting label="Title" help="The homepage heading also appears as the title in link previews. Leave blank to use the website name.">
           <TextInput
             label="Homepage title"
             value={theme.heroTitle}
@@ -444,36 +444,13 @@ export function ThemeOptions({
             onChange={(heroTitle) => onTheme({ heroTitle })}
           />
         </Setting>
-        <Setting label="Description">
+        <Setting label="Description" help="The homepage description also appears in link previews. Leave blank to use the website description.">
           <TextInput
             label="Homepage description"
             value={theme.heroSubtitle}
             maxLength={700}
             multiline
             onChange={(heroSubtitle) => onTheme({ heroSubtitle })}
-          />
-        </Setting>
-        <Setting
-          label="Homepage share title"
-          help="Leave blank to use the homepage heading, or the website name if the heading is empty."
-        >
-          <TextInput
-            label="Homepage share title"
-            value={theme.shareTitle ?? ""}
-            maxLength={250}
-            onChange={(shareTitle) => onTheme({ shareTitle })}
-          />
-        </Setting>
-        <Setting
-          label="Homepage share description"
-          help="Leave blank to use the website description, or the homepage description if the website description is empty."
-        >
-          <TextInput
-            label="Homepage share description"
-            value={theme.shareDescription ?? ""}
-            maxLength={700}
-            multiline
-            onChange={(shareDescription) => onTheme({ shareDescription })}
           />
         </Setting>
         <DirectoryShareEditor

@@ -74,11 +74,10 @@ function directoryShareText(site: Site, target: DirectoryTarget, overrides: Dire
   const kind = target.q ? "search" : target.developer ? "developer" :
     target.tag ? "tag" : target.category ? "category" : target.section;
   if (!kind) {
-    const heading = site.theme.shareTitle?.trim() || site.theme.heroTitle?.trim() || site.name;
+    const heading = site.theme.heroTitle.trim() || site.name;
     return {
       title: target.page ? `${heading} · Page ${target.page}` : heading,
-      description: site.theme.shareDescription?.trim() || site.description.trim() ||
-        site.theme.heroSubtitle.trim() || `Visit ${site.name}.`,
+      description: site.theme.heroSubtitle.trim() || site.description.trim() || `Visit ${site.name}.`,
     };
   }
   const topic = target.q || target.developer || target.tag || target.category ||
@@ -119,6 +118,8 @@ export async function generateMetadata({
   ) {
     return {
       ...base,
+      title: { absolute: share.title },
+      description: share.description,
       openGraph: { ...base.openGraph, ...share },
       twitter: { ...base.twitter, ...share },
     };

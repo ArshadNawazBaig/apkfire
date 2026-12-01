@@ -598,18 +598,16 @@ test("homepage link previews, directory shares and entry SEO reach social crawle
     });
   }
 
-  const shareTitle = "Printable reading guides";
-  const shareDescription = "Find a reading guide for your next book.";
   const heroTitle = "The reading room";
   const heroSubtitle = "Explore the latest guides from our editors.";
   await save({
-    heroTitle, heroSubtitle, shareTitle, shareDescription,
+    heroTitle, heroSubtitle,
     appfire: { ...site.theme.appfire, amp: true, directVersionLinks: false },
   }, "Our website description.");
   const persisted = (await workspace()).sites.find((item) => item.id === site.id);
-  assert.equal(persisted.theme.shareTitle, shareTitle);
-  assert.equal(persisted.theme.shareDescription, shareDescription);
-  await assertPreview("", shareTitle, shareDescription);
+  assert.equal(persisted.theme.heroTitle, heroTitle);
+  assert.equal(persisted.theme.heroSubtitle, heroSubtitle);
+  await assertPreview("", heroTitle, heroSubtitle, { searchSeo: { title: heroTitle, description: heroSubtitle } });
 
   for (const type of ["post", "page"]) {
     let entry = entries.find((item) => item.siteId === site.id && item.status === "published" && item.type === type
@@ -661,11 +659,11 @@ test("homepage link previews, directory shares and entry SEO reach social crawle
   ] });
   await assertPreview("?section=blog", "Stories from " + site.name, "News from our editors.");
   await assertPreview("?category=Action", "Action picks", "The " + site.name + " guide to Action.");
-  await assertPreview("", shareTitle, shareDescription);
+  await assertPreview("", heroTitle, heroSubtitle);
 
-  await save({ shareTitle: " ", shareDescription: " " }, "  Our website description.  ");
+  await save({ heroSubtitle: " " }, "  Our website description.  ");
   await assertPreview("", heroTitle, "Our website description.");
-  await save({ heroTitle: "" }, "  ");
+  await save({ heroTitle: "", heroSubtitle });
   await assertPreview("", site.name, heroSubtitle);
 });
 
