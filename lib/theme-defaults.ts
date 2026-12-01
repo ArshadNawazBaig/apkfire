@@ -12,6 +12,13 @@ import type {
   Theme,
 } from "./types";
 
+export const DEFAULT_THEME_NAME = "Appfire";
+export const referenceBranding = {
+  heroTitle: `Theme ${DEFAULT_THEME_NAME} for Android Apps`,
+  logo: "/artwork/appfire-logo.png",
+  footerText: `© Copyright 2025 - ${DEFAULT_THEME_NAME} Theme`,
+};
+
 export const entryAdPlacements = ["header", "single", "singleMiddle", "sidebar", "footer"] as const;
 
 export function disabledEntryAds(entry: Pick<Entry, "disabledAds">): readonly EntryAdPlacement[] {
@@ -172,7 +179,7 @@ export function getAppynOptions(theme: Pick<Theme, "appyn">): AppynOptions {
   for (const key of Object.keys(ads) as (keyof typeof ads)[]) {
     ads[key] = { ...ads[key], ...saved.ads?.[key] };
   }
-  return {
+  const options: AppynOptions = {
     ...defaults,
     ...saved,
     websiteButtonText: saved.websiteButtonText ?? (
@@ -186,11 +193,17 @@ export function getAppynOptions(theme: Pick<Theme, "appyn">): AppynOptions {
     labels: { ...defaults.labels, ...saved.labels },
     ads,
   };
+  if (options.referenceCatalog) {
+    if (options.logo === "/artwork/appyn-logo.png") options.logo = referenceBranding.logo;
+    if (options.footerLogo === "/artwork/appyn-logo.png") options.footerLogo = referenceBranding.logo;
+    if (options.footerText === "© Copyright 2025 - Appyn Theme") options.footerText = referenceBranding.footerText;
+  }
+  return options;
 }
 
 export function defaultTheme(): Theme {
   return {
-    name: "Appyn",
+    name: DEFAULT_THEME_NAME,
     accent: "#1bbc9b",
     background: "#1d222d",
     foreground: "#d8d2d2",
@@ -217,7 +230,7 @@ const legacy = {
     "Field guides, hidden gems and the games we keep coming back to on Android.",
 };
 
-// Old records have no Appyn options. Compare individual starter values so a
+// Old records have no theme options. Compare individual starter values so a
 // site that changed only the accent or text keeps those edits upon upgrade.
 export function normalizeSite(site: Site): Site {
   const existing = site.theme;
@@ -227,6 +240,10 @@ export function normalizeSite(site: Site): Site {
     ...existing,
     appyn: getAppynOptions(existing),
   };
+  if (theme.name === "Appyn") theme.name = DEFAULT_THEME_NAME;
+  if (theme.appyn?.referenceCatalog && theme.heroTitle === "Theme Appyn for Android Apps") {
+    theme.heroTitle = referenceBranding.heroTitle;
+  }
   if (!existing.appyn) {
     for (const key of Object.keys(legacy) as (keyof typeof legacy)[]) {
       if (existing[key] === legacy[key]) theme[key] = next[key];
@@ -255,10 +272,10 @@ export function entryKind(
 export function normalizeEditedSite(site: Site, previous?: Site): Site {
   if (!site.theme.appyn && previous?.theme.appyn) {
     const upgraded = normalizeSite(site);
-    return {
+    return normalizeSite({
       ...upgraded,
-      theme: { ...upgraded.theme, appyn: getAppynOptions(previous.theme) },
-    };
+      theme: { ...upgraded.theme, appyn: previous.theme.appyn },
+    });
   }
   const upgraded = normalizeSite(site);
   const options = getAppynOptions(upgraded.theme);
@@ -267,7 +284,9 @@ export function normalizeEditedSite(site: Site, previous?: Site): Site {
   // Older editors omit these settings. Empty lists, empty logos and false are deliberate edits.
   options.showHeaderMenu = input?.showHeaderMenu ?? stored?.showHeaderMenu;
   options.footerColumns = input?.footerColumns ?? stored?.footerColumns;
-  options.footerLogo = input?.footerLogo ?? stored?.footerLogo;
+  if (input?.footerLogo === undefined && previous?.theme.appyn?.footerLogo !== undefined) {
+    options.footerLogo = getAppynOptions(previous.theme).footerLogo;
+  }
   options.footerCreditUrl = input?.footerCreditUrl ?? stored?.footerCreditUrl;
   options.showFooterLogo = input?.showFooterLogo ?? stored?.showFooterLogo;
   options.showFooterLinks = input?.showFooterLinks ?? stored?.showFooterLinks;

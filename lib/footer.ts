@@ -1,4 +1,5 @@
 import { themeSectionEnabled } from "./theme-sections";
+import { DEFAULT_THEME_NAME, referenceBranding } from "./theme-defaults";
 import type { AppynOptions, FooterColumn } from "./types";
 
 export const footerColumnKinds = [
@@ -7,11 +8,11 @@ export const footerColumnKinds = [
 
 export function footerCredit(options: AppynOptions, siteName: string) {
   const text = options.footerText || siteName;
-  const demoCredit = options.referenceCatalog && text === "© Copyright 2025 - Appyn Theme";
-  const url = options.footerCreditUrl ?? (demoCredit ? "https://themespixel.net/en/theme/appyn/" : "");
+  const demoCredit = options.referenceCatalog && text === referenceBranding.footerText;
+  const url = options.footerCreditUrl ?? "";
   return {
     prefix: demoCredit && url ? "© Copyright 2025 - " : "",
-    label: demoCredit && url ? "Appyn Theme" : text,
+    label: demoCredit && url ? `${DEFAULT_THEME_NAME} Theme` : text,
     url,
   };
 }

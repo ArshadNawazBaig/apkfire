@@ -107,7 +107,7 @@ export function PublishingGroups({
         </Setting>
         <Setting label="Remote uploads">
           <p className="wp-note">
-            Appyn’s remote upload connector requires its licensed service and a
+            The ThemesPixel remote upload connector requires a license and a
             linked provider account. This installation accepts public HTTPS
             files you already host.
           </p>
@@ -252,9 +252,9 @@ export function PublishingGroups({
           onChange={(archiveVersion) => set({ archiveVersion })}
         />
       </Setting>
-      <Setting label="Appyn API">
+      <Setting label="ThemesPixel API">
         <p className="wp-note">
-          The Appyn API, automated update feed and MOD provider require an
+          The API, automated update feed and MOD provider require an
           active ThemesPixel license and authorized domain. Use a local catalog,
           a WordPress export or a public Google Play listing here.
         </p>

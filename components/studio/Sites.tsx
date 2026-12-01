@@ -15,7 +15,7 @@ import {
 import type { Entry, Site, Workspace } from "@/lib/types";
 import { useUnsavedChanges } from "@/components/content/useUnsavedChanges";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { defaultTheme } from "@/lib/theme-defaults";
+import { DEFAULT_THEME_NAME, defaultTheme } from "@/lib/theme-defaults";
 import { sitePath } from "@/components/public/paths";
 import { Dialog, ScreenHeading, SiteIcon } from "./UI";
 import { DomainSettings } from "./DomainSettings";
@@ -174,15 +174,15 @@ export function SiteForm({
       </div>
       {!site && demoAvailable && (
         <label>
-          Appyn starter
+          {DEFAULT_THEME_NAME} starter
           <Dropdown
-            aria-label="Appyn starter"
+            aria-label={`${DEFAULT_THEME_NAME} starter`}
             disabled={busy}
             value={withDemo ? "demo" : "empty"}
             onValueChange={(value) => setWithDemo(value === "demo")}
             options={[
               { value: "demo", label: "Official demo layout and sample catalog" },
-              { value: "empty", label: "Empty website with the Appyn theme" },
+              { value: "empty", label: `Empty website with the ${DEFAULT_THEME_NAME} theme` },
             ]}
           />
         </label>

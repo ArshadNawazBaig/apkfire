@@ -189,7 +189,7 @@ function WidgetFields<K extends string>({
       )}
       {location === "sidebar" && kind === "mostViewed" && (
         <p className="wp-note">
-          Shows apps from the Appyn demo’s most-viewed list.
+          Shows apps from the demo catalog’s most-viewed list.
         </p>
       )}
     </>

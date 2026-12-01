@@ -474,6 +474,59 @@ test("local Google sign-in protects the SQLite workspace and revokes a signed-ou
   assert.deepEqual(revoked.sites, []);
 });
 
+test("Appfire branding applies to fresh and existing starters while preserving custom branding", async (t) => {
+  const { base, dir } = await testServer(t);
+  const workspace = async () => (await (await fetch(base + "/api/workspace")).json());
+  const { sites, entries } = await workspace();
+  const demo = sites.find((site) => site.theme.appyn.referenceCatalog);
+  const custom = sites.find((site) => site.id !== demo.id);
+  assert.equal(demo.theme.name, "Appfire");
+  assert.equal(custom.theme.name, "Appfire");
+  assert.match(demo.theme.heroTitle, /Appfire/);
+  assert.match(demo.theme.appyn.footerText, /Appfire/);
+  assert.equal(demo.theme.appyn.logo, "/artwork/appfire-logo.png");
+  assert.equal((await fetch(base + demo.theme.appyn.logo, { method: "HEAD" })).status, 200);
+
+  const legacy = structuredClone(demo);
+  legacy.theme.name = "Appyn";
+  legacy.theme.heroTitle = "Theme Appyn for Android Apps";
+  Object.assign(legacy.theme.appyn, {
+    logo: "/artwork/appyn-logo.png", footerLogo: "/artwork/appyn-logo.png",
+    footerText: "© Copyright 2025 - Appyn Theme", amp: true,
+  });
+  custom.theme.name = "My Appyn edition";
+  custom.theme.heroTitle = "From the Appyn desk";
+  Object.assign(custom.theme.appyn, {
+    referenceCatalog: true, logo: "/my-logo.png", footerText: "An Appyn fan site",
+    footerCreditUrl: "https://example.org/team",
+  });
+  // Restore pre-rename records directly in this disposable database to exercise the read path.
+  const db = new DatabaseSync(join(dir, ".local", "workspace.sqlite"));
+  try {
+    db.prepare("UPDATE state SET value = json_set(value, '$.sites', json(?)) WHERE id = 1")
+      .run(JSON.stringify([legacy, custom]));
+  } finally {
+    db.close();
+  }
+  const restored = (await workspace()).sites;
+  const theme = restored.find((site) => site.id === demo.id).theme;
+  assert.equal(theme.name, demo.theme.name);
+  assert.equal(theme.heroTitle, demo.theme.heroTitle);
+  assert.equal(theme.appyn.footerText, demo.theme.appyn.footerText);
+  assert.equal(theme.appyn.logo, demo.theme.appyn.logo);
+  assert.equal(theme.appyn.footerLogo, demo.theme.appyn.logo);
+  assert.deepEqual(restored.find((site) => site.id === custom.id).theme, custom.theme);
+
+  const app = entries.find((entry) => entry.siteId === demo.id && entry.status === "published" && entry.postKind === "app");
+  for (const suffix of ["", "/" + app.slug + "/amp"]) {
+    const response = await fetch(base + "/sites/" + demo.slug + suffix);
+    assert.equal(response.status, 200);
+    const footer = (await response.text()).match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ?? "";
+    assert.match(footer, /Appfire/);
+    assert.doesNotMatch(footer, /Appyn Theme/);
+  }
+});
+
 test(
   "workspace API protects revisions and returns scoped change receipts",
   { timeout: 90000 },

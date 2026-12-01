@@ -1,5 +1,5 @@
 import { referenceMenu } from "./appyn-reference-menu";
-import { getAppynOptions } from "./theme-defaults";
+import { getAppynOptions, referenceBranding } from "./theme-defaults";
 import type { Theme } from "./types";
 
 // Applied once to the untouched demonstration site. All fields then belong to
@@ -8,13 +8,13 @@ export function referenceTheme(theme: Theme): Theme {
   const options = getAppynOptions(theme);
   return {
     ...theme,
-    heroTitle: "Theme Appyn for Android Apps",
+    heroTitle: referenceBranding.heroTitle,
     heroSubtitle:
       "Find Android apps for work, play and everything in between. Discover games, creative tools and the latest releases. Read up on features, compare versions and explore what each update brings. Browse by category, from photography and entertainment to education and communication, and find your next favorite app today!",
     appyn: {
       ...options,
       referenceCatalog: true,
-      logo: "/artwork/appyn-logo.png",
+      logo: referenceBranding.logo,
       favicon: "/artwork/appyn-icon.png",
       categories: [
         "Action",
@@ -66,7 +66,7 @@ export function referenceTheme(theme: Theme): Theme {
         pinterest: "https://pinterest.com",
         telegram: "https://telegram.org",
       },
-      footerText: "© Copyright 2025 - Appyn Theme",
+      footerText: referenceBranding.footerText,
       menus: {
         header: referenceMenu("header"),
         mobile: referenceMenu("mobile"),
