@@ -1,6 +1,7 @@
 "use client";
 import { categoryMenuItems } from "@/components/public/category-menu";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { CheckOption } from "./PanelFields";
 import { siteCategoryNames } from "@/lib/categories";
 import { entryKind } from "@/lib/theme-defaults";
 import { menuIconName } from "@/components/public/ThemeIcon";
@@ -14,28 +15,35 @@ import type {
   MenuItem,
   MenuLocation,
 } from "@/lib/types";
-type Menus = AppynOptions["menus"];
 const places: { value: MenuLocation; label: string }[] = [
   { value: "header", label: "Header" },
   { value: "footer", label: "Footer" },
   { value: "mobile", label: "Mobile bar" },
 ];
+const visibilitySettings = {
+  header: { key: "showHeaderMenu", label: "Show header menu" },
+  footer: { key: "showFooterLinks", label: "Show footer links" },
+  mobile: { key: "mobileMenu", label: "Show mobile bar" },
+} as const;
 
 export function MenuEditor({
   site,
-  menus,
+  options,
   onChange,
   entries,
   location,
 }: {
   site: Site;
-  menus: Menus;
-  onChange: (menus: Menus) => void;
+  options: AppynOptions;
+  onChange: (patch: Partial<AppynOptions>) => void;
   entries: Entry[];
   location?: MenuLocation;
 }) {
   const [selectedPlace, setPlace] = useState<MenuLocation>("header");
   const place = location ?? selectedPlace;
+  const visibility = visibilitySettings[place];
+  const visible = options[visibility.key] !== false;
+  const menus = options.menus;
   const storedItems = menus[place] || [];
   const published = entries.filter(
     (e) => e.siteId === site.id && e.status === "published"
@@ -63,7 +71,7 @@ export function MenuEditor({
     { label: "Custom address", value: "custom" },
   ];
   function replace(updated: MenuItem[]) {
-    onChange({ ...menus, [place]: updated });
+    onChange({ menus: { ...menus, [place]: updated } });
   }
   function update(id: string, changes: Partial<MenuItem>) {
     replace(
@@ -101,8 +109,15 @@ export function MenuEditor({
           />
         </label>
       )}
+      <CheckOption
+        label={visibility.label}
+        checked={visible}
+        onChange={(checked) => onChange({ [visibility.key]: checked })}
+      />
       <p className="ap-menu-note">
-        {items.length
+        {!visible
+          ? "This menu is hidden on your website. You can still edit its links here."
+          : items.length
           ? "Links appear in the order shown."
           : hiddenCount
           ? "This location has no visible links."

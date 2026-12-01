@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { access, cp, mkdtemp, rm, symlink } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -77,14 +79,16 @@ async function testServer(t, env = {}) {
         .then((r) => r.ok)
         .catch(() => false)
     )
-      return base;
+      return { base, dir };
     await delay(250);
   }
   throw new Error("The disposable studio did not start. " + output);
 }
 
 test("Google sign-in shows setup guidance when the OAuth client is missing", async (t) => {
-  const base = await testServer(t, { DATABASE_URL: "postgresql://localhost:1/unused" });
+  const { base } = await testServer(t, { DATABASE_URL: "postgresql://localhost:1/unused" });
+  const alias = await fetch(base.replace("127.0.0.1", "localhost") + "/auth/google", { redirect: "manual" });
+  assert.equal(alias.headers.get("location"), base + "/auth/google");
   for (const path of ["/auth/google", "/auth/callback"]) {
     const response = await fetch(base + path, { redirect: "manual" });
     assert.equal(response.status, 303);
@@ -97,11 +101,110 @@ test("Google sign-in shows setup guidance when the OAuth client is missing", asy
   assert.match(await response.text(), /Google sign-in needs setup/);
 });
 
+test("a local Google admin with missing credentials stays signed out", async (t) => {
+  const { base } = await testServer(t, { LOCAL_ADMIN_EMAIL: "editor@gmail.com" });
+  const state = await (await fetch(base + "/api/workspace")).json();
+  assert.equal(state.mode, "local");
+  assert.equal(state.googleSignIn, true);
+  assert.equal(state.user, null);
+  assert.deepEqual(state.sites, []);
+  const login = await fetch(base + "/auth/google", { redirect: "manual" });
+  assert.equal(login.status, 303);
+  assert.equal(login.headers.get("location"), base + "/auth/problem?reason=credentials");
+  assert.equal((await fetch(base + "/api/domains")).status, 401);
+});
+
+test("local Google sign-in protects the SQLite workspace and revokes a signed-out session", async (t) => {
+  const email = "editor@gmail.com";
+  const { base, dir } = await testServer(t, {
+    LOCAL_ADMIN_EMAIL: email,
+    GOOGLE_CLIENT_ID: "local-tests.apps.googleusercontent.com",
+    GOOGLE_CLIENT_SECRET: "local-test-client-secret",
+  });
+  const workspace = (cookie = "") => fetch(base + "/api/workspace", { headers: { Cookie: cookie } });
+  const signedOut = await (await workspace()).json();
+  assert.equal(signedOut.mode, "local");
+  assert.equal(signedOut.googleSignIn, true);
+  assert.equal(signedOut.user, null);
+  for (const key of ["sites", "entries", "media"]) assert.deepEqual(signedOut[key], []);
+  const admin = await fetch(base + "/admin");
+  assert.equal(admin.status, 200);
+  assert.match(await admin.text(), /Continue with Google/);
+  const alias = await fetch(base.replace("127.0.0.1", "localhost") + "/admin", { redirect: "manual" });
+  assert.equal(alias.status, 307);
+  assert.equal(alias.headers.get("location"), base + "/admin");
+  for (const path of ["/api/workspace", "/api/media"]) {
+    const result = await fetch(base + path, { method: "POST", headers: { Origin: base } });
+    assert.equal(result.status, 401, path);
+  }
+  assert.equal((await fetch(base + "/api/feedback/inbox")).status, 401);
+  assert.equal((await fetch(base + "/sites/apk-arcade")).status, 200);
+
+  const login = await fetch(base + "/auth/google", { redirect: "manual" });
+  assert.equal(login.status, 303);
+  const provider = new URL(login.headers.get("location"));
+  assert.equal(provider.origin, "https://accounts.google.com");
+  assert.equal(provider.searchParams.get("redirect_uri"), base + "/auth/callback");
+  assert.equal(provider.searchParams.get("code_challenge_method"), "S256");
+  const flowCookie = login.headers.get("set-cookie");
+  assert.match(flowCookie, /HttpOnly/i);
+  assert.match(flowCookie, /SameSite=lax/i);
+  assert.doesNotMatch(flowCookie, /;\s*Secure\b/i);
+  const callback = new URL("/auth/callback", base);
+  callback.searchParams.set("state", provider.searchParams.get("state"));
+  callback.searchParams.set("error", "access_denied");
+  const cancelled = await fetch(callback, {
+    headers: { Cookie: flowCookie.split(";")[0] },
+    redirect: "manual",
+  });
+  assert.equal(cancelled.headers.get("location"), base + "/auth/problem?reason=cancelled");
+  assert.equal((await (await workspace()).json()).user, null);
+
+  // Seed a session in this test's disposable database so these checks never contact Google.
+  const token = randomBytes(32).toString("base64url");
+  const digest = createHash("sha256").update(token).digest("hex");
+  const db = new DatabaseSync(join(dir, ".local", "workspace.sqlite"));
+  try {
+    db.prepare("INSERT INTO local_google_admins(email, google_sub, name) VALUES (?, ?, ?)")
+      .run(email, "local-test-editor", "Local test editor");
+    db.prepare("INSERT INTO local_admin_sessions(token_hash, email, expires_at) VALUES (?, ?, unixepoch()+3600)")
+      .run(digest, email);
+  } finally {
+    db.close();
+  }
+  const cookie = "arcadepress-session=" + token;
+  const authenticated = await (await workspace(cookie)).json();
+  assert.equal(authenticated.mode, "local");
+  assert.equal(authenticated.user.email, email);
+  const site = authenticated.sites.find((item) => item.slug === "apk-arcade");
+  assert.ok(site);
+  const name = "Signed-in local editor's website";
+  const updated = await fetch(base + "/api/workspace", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ action: "saveSite", site: { ...site, name }, expectedRevision: site.revision ?? null }),
+  });
+  assert.equal(updated.status, 200);
+  const full = await updated.json();
+  assert.equal(full.user.email, email);
+  assert.ok(full.sites.some((item) => item.id === site.id && item.name === name));
+  assert.ok((await (await workspace(cookie)).json()).sites.some((item) => item.name === name));
+
+  const signout = await fetch(base + "/auth/signout", {
+    method: "POST", headers: { Origin: base, Cookie: cookie }, redirect: "manual",
+  });
+  assert.equal(signout.status, 303);
+  assert.match(signout.headers.get("set-cookie"), /Max-Age=0/i);
+  const revoked = await (await workspace(cookie)).json();
+  assert.equal(revoked.user, null);
+  assert.deepEqual(revoked.sites, []);
+});
+
 test(
   "workspace API protects revisions and returns scoped change receipts",
   { timeout: 90000 },
   async (t) => {
-    const base = await testServer(t);
+    const { base } = await testServer(t);
     const url = base + "/api/workspace";
     const write = (change, compact = true) =>
       fetch(url, {
@@ -395,6 +498,57 @@ test(
         showFooterCredit: true, showFooterLinks: true, showFooterLogo: true,
       });
       assert.match(await footerAt(root), /Most viewed Apps/i);
+    });
+
+    await t.test("menu locations can be hidden independently and restored with their links", async () => {
+      const readSite = async () => (await (await fetch(url)).json()).sites.find((item) => item.id === first.id);
+      let site = await readSite();
+      const root = base + "/sites/" + site.slug;
+      const app = snapshot.entries.find((entry) => entry.siteId === site.id && entry.status === "published" && entry.postKind === "app");
+      const menus = {
+        header: [{ id: "guides", label: "Editorial guides", url: "/" }],
+        mobile: [],
+        footer: [{ id: "staff", label: "Meet the editors", url: "/" }],
+      };
+      async function save(options) {
+        const response = await write({
+          action: "saveSite",
+          site: { ...site, theme: { ...site.theme, appyn: { ...site.theme.appyn, ...options } } },
+          expectedRevision: site.revision ?? null,
+        });
+        assert.equal(response.status, 200);
+        site = (await response.json()).site;
+      }
+      const markup = async (path = root) => {
+        const response = await fetch(path);
+        assert.equal(response.status, 200);
+        return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+      };
+      const main = /<nav\b[^>]*aria-label="Main navigation"/;
+      const mobile = /<nav\b[^>]*aria-label="Mobile shortcuts"/;
+      const footer = /<nav\b[^>]*aria-label="Footer navigation"/;
+
+      await save({ menus, amp: true, showHeaderMenu: false, mobileMenu: true, showFooterLinks: true });
+      const hiddenHeader = await markup();
+      assert.doesNotMatch(hiddenHeader, main);
+      assert.doesNotMatch(hiddenHeader, /Open site menu|Editorial guides/);
+      assert.match(hiddenHeader, mobile);
+      assert.match(hiddenHeader, /Meet the editors/);
+      assert.match(await markup(base + "/sites/" + second.slug), main);
+
+      // Older clients can update the other menu locations without sending the header flag.
+      await save({ showHeaderMenu: undefined, mobileMenu: false, showFooterLinks: false });
+      const reloaded = await readSite();
+      assert.equal(reloaded.theme.appyn.showHeaderMenu, false);
+      assert.deepEqual(reloaded.theme.appyn.menus, menus);
+      const hidden = await markup();
+      for (const pattern of [main, mobile, footer, /ap-has-bottom/]) assert.doesNotMatch(hidden, pattern);
+      assert.doesNotMatch(await markup(root + "/" + app.slug + "/amp"), footer);
+
+      await save({ showHeaderMenu: true, mobileMenu: true, showFooterLinks: true });
+      const restored = await markup();
+      for (const pattern of [main, mobile, footer, /Editorial guides/, /Meet the editors/]) assert.match(restored, pattern);
+      assert.match(await markup(root + "/" + app.slug + "/amp"), /Meet the editors/);
     });
   },
 );

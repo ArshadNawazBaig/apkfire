@@ -186,6 +186,9 @@
   flex-shrink: 0;
   color: var(--arc-title);
 }
+.ap-header-inner > .ap-mode:last-child {
+  margin-inline-start: auto;
+}
 .ap-mode::before {
   content: "";
   position: absolute;

@@ -153,6 +153,7 @@ const appyn = z.object({
   starColor: color,
   modColor: color,
   fixedHeader: flag,
+  showHeaderMenu: flag.optional(),
   headerSearch: flag,
   instantSearch: flag,
   mobileMenu: flag,

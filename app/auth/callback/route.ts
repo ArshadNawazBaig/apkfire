@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { googleCallback } from "@/lib/google-oauth";
-import { startAdminSession } from "@/lib/neon-auth";
+import { startAdminSession } from "@/lib/admin-session";
 import {
   appOrigin,
   authorizeRequest,
   errorResponse,
-  neonConfigured,
+  googleSignInEnabled,
   privateHeaders,
 } from "@/lib/server-config";
 
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   try {
     authorizeRequest(request);
     const origin = appOrigin(request);
-    const identity = neonConfigured()
+    const identity = googleSignInEnabled()
       ? await googleCallback(origin, new URL(request.url).searchParams)
       : "local";
     let destination = "/";

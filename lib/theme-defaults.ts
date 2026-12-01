@@ -257,6 +257,7 @@ export function normalizeEditedSite(site: Site, previous?: Site): Site {
   const stored = previous?.theme.appyn;
   const input = site.theme.appyn;
   // Older editors omit these settings. Empty lists, empty logos and false are deliberate edits.
+  options.showHeaderMenu = input?.showHeaderMenu ?? stored?.showHeaderMenu;
   options.footerColumns = input?.footerColumns ?? stored?.footerColumns;
   options.footerLogo = input?.footerLogo ?? stored?.footerLogo;
   options.footerCreditUrl = input?.footerCreditUrl ?? stored?.footerCreditUrl;

@@ -15,11 +15,11 @@ const issues: Record<string, string> = {
   cancelled:
     "Google sign-in was interrupted. Return to the workspace when you are ready to sign in.",
   setup:
-    "Check the Neon connection, Google OAuth credentials and workspace database setup, then try again.",
+    "Check the Google OAuth client and workspace configuration, then try again.",
   credentials:
-    "The workspace administrator needs to set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET for this deployment and redeploy the app to enable Google sign-in.",
+    "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the server environment, then restart the local server or redeploy the hosted app.",
   local:
-    "This workspace is running locally. You can open the studio now. Configure Neon and a Google OAuth client when you are ready to use Google sign-in.",
+    "This local workspace opens directly. To require Google sign-in, set LOCAL_ADMIN_EMAIL and the Google OAuth credentials in .env.local.",
 };
 
 export default async function SignInProblem({

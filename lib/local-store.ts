@@ -23,6 +23,14 @@ export function localDatabase() {
     db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
       CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, bytes BLOB NOT NULL);
+      CREATE TABLE IF NOT EXISTS local_google_admins (
+        email TEXT PRIMARY KEY, google_sub TEXT NOT NULL UNIQUE, name TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS local_admin_sessions (
+        token_hash TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES local_google_admins(email),
+        expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS local_session_expiry ON local_admin_sessions(expires_at);
       CREATE TABLE IF NOT EXISTS reader_votes (
         site_id TEXT NOT NULL, entry_id TEXT NOT NULL, reader_key TEXT NOT NULL,
         stars INTEGER NOT NULL CHECK(stars BETWEEN 1 AND 5), created_at INTEGER NOT NULL,

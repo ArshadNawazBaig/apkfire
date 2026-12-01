@@ -773,9 +773,9 @@ export function ThemeOptions({
     return (
       <MenuEditor
         site={{ ...site, theme: { ...theme, appyn: options } }}
-        menus={options.menus}
+        options={options}
         entries={entries}
-        onChange={(menus) => onOptions({ menus })}
+        onChange={onOptions}
       />
     );
   if (group === "footer")

@@ -19,7 +19,6 @@ export function FooterEditor({ site, options, apps, entries, onChange, media, on
   const columns = getFooterColumns(options);
   const defaults = getFooterColumns({ ...options, footerColumns: undefined });
   const showCredit = options.showFooterCredit !== false;
-  const showLinks = options.showFooterLinks !== false;
   const showLogo = options.showFooterLogo !== false;
   return (
     <>
@@ -90,20 +89,13 @@ export function FooterEditor({ site, options, apps, entries, onChange, media, on
         )}
       </Setting>
       <Setting label="Footer links">
-        <CheckOption
-          label="Show footer links"
-          checked={showLinks}
-          onChange={(showFooterLinks) => onChange({ showFooterLinks })}
+        <MenuEditor
+          location="footer"
+          site={site}
+          options={options}
+          entries={entries}
+          onChange={onChange}
         />
-        {showLinks && (
-          <MenuEditor
-            location="footer"
-            site={site}
-            menus={options.menus}
-            entries={entries}
-            onChange={(menus) => onChange({ menus })}
-          />
-        )}
       </Setting>
       <Setting label="Homepage closing text" help="Appears above the footer on the homepage.">
         <TextInput

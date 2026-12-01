@@ -89,6 +89,7 @@ export interface AppynOptions {
   starColor: string;
   modColor: string;
   fixedHeader: boolean;
+  showHeaderMenu?: boolean;
   headerSearch: boolean;
   instantSearch: boolean;
   mobileMenu: boolean;
@@ -318,6 +319,7 @@ export interface Workspace {
   entries: Entry[];
   media: MediaAsset[];
   mode: "local" | "connected";
+  googleSignIn?: boolean;
   user: { name: string; email: string } | null;
 }
 

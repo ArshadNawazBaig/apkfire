@@ -8,9 +8,9 @@ import {
   localDatabase,
   readLocal,
 } from "./local-store";
-import { checkLocalHost, neonConfigured, StudioError } from "./server-config";
+import { checkLocalHost, localAdminEmail, neonConfigured, StudioError } from "./server-config";
 import { databaseError, neonPool, withTransaction } from "./neon";
-import { getAdminUser } from "./neon-auth";
+import { getAdminUser } from "./admin-session";
 import { removeCloudImage, uploadCloudImage } from "./cloudinary";
 import { timestampEntry } from "./entry-dates";
 import {
@@ -38,6 +38,7 @@ async function readConnected(user: Owner | null): Promise<Workspace> {
     entries: [],
     media: [],
     mode: "connected",
+    googleSignIn: true,
     user: user ? { name: user.name, email: user.email } : null,
   };
   if (!user) return state;
@@ -65,20 +66,28 @@ async function readConnected(user: Owner | null): Promise<Workspace> {
   return state;
 }
 
+async function localWorkspace(state?: Workspace): Promise<Workspace> {
+  if (!localAdminEmail()) return state ?? readLocal();
+  const user = await getAdminUser();
+  if (!user) return { mode: "local", googleSignIn: true, user: null, sites: [], entries: [], media: [] };
+  return { ...(state ?? readLocal()), googleSignIn: true, user: { name: user.name, email: user.email } };
+}
+
 export async function getWorkspace(): Promise<Workspace> {
   if (neonConfigured()) return readConnected(await getAdminUser());
   checkLocalHost(await headers());
-  return readLocal();
+  return localWorkspace();
 }
 
 export async function writerSession(): Promise<WorkspaceSession> {
-  if (!neonConfigured()) {
+  const connected = neonConfigured();
+  if (!connected) {
     checkLocalHost(await headers());
-    return null;
+    if (!localAdminEmail()) return null;
   }
   const user = await getAdminUser();
   if (!user) throw new StudioError(401, "Sign in with Google to continue.");
-  return { user };
+  return connected ? { user } : null;
 }
 
 export async function verifySite(session: WorkspaceSession, siteId: string) {
@@ -269,7 +278,7 @@ export async function changeWorkspace(
 ): Promise<Workspace | WorkspaceChange> {
   if (!session) {
     const state = localMutation(change);
-    return changesOnly ? localChanges(change, state) : state;
+    return changesOnly ? localChanges(change, state) : localWorkspace(state);
   }
   const ownerId = session.user.id;
   let deletingCloudId: string | undefined;
@@ -402,7 +411,7 @@ export async function storeImage(
     const state = addLocalMedia(asset, bytes);
     return changesOnly
       ? { action: "saveMedia", asset }
-      : { ...state, uploadedAssetId: id };
+      : { ...(await localWorkspace(state)), uploadedAssetId: id };
   }
   const ownerId = session.user.id;
   const cloudId = "apkfire/" + ownerId + "/" + siteId + "/" + id;

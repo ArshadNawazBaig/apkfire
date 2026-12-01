@@ -29,6 +29,9 @@ function routeHash(route: Route) {
   if (route.filter) params.set("filter", route.filter);
   return "#" + params.toString();
 }
+function needsSignIn(workspace: Workspace | null) {
+  return !!workspace && !workspace.user && (workspace.googleSignIn || workspace.mode === "connected");
+}
 function CredentialsGate({
   workspace,
   error,
@@ -53,7 +56,7 @@ function CredentialsGate({
               Try again
             </button>
           </>
-        ) : workspace?.mode === "connected" && !workspace.user ? (
+        ) : needsSignIn(workspace) ? (
           <>
             <h1>Sign in to your studio</h1>
             <p>Use your approved Google account to manage your websites.</p>
@@ -208,7 +211,7 @@ export function Studio({
     window.scrollTo(0, 0);
   }, []);
   useEffect(() => {
-    if (!workspace || (workspace.mode === "connected" && !workspace.user)) return;
+    if (!workspace || needsSignIn(workspace)) return;
     const firstSite = workspace.sites[0];
     const missingSelection = route.view === "sites" && !route.site && firstSite;
     const removedSelection = route.site && !workspace.sites.some((item) => item.id === route.site);
@@ -280,7 +283,7 @@ export function Studio({
   if (
     !workspace ||
     !site ||
-    (workspace.mode === "connected" && !workspace.user) ||
+    needsSignIn(workspace) ||
     problem
   )
     return (

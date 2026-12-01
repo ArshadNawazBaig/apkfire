@@ -195,6 +195,7 @@ export function SiteFrame({
   target?: DirectoryTarget;
 }) {
   const o = getAppynOptions(site.theme);
+  const showHeaderMenu = o.showHeaderMenu !== false;
   const [preference, setPreference] = useState<"light" | "dark" | null>(null),
     [systemDark, setSystemDark] = useState(false),
     [rtl, setRtl] = useState(false),
@@ -207,7 +208,10 @@ export function SiteFrame({
   useLayoutEffect(() => {
     const row = headerRow.current;
     const nav = row?.querySelector<HTMLElement>(".ap-main-nav");
-    if (!row || !nav) return;
+    if (!row || !nav) {
+      setMenu(false);
+      return;
+    }
     function measure() {
       if (!row || !nav) return;
       const navStyle = getComputedStyle(nav);
@@ -380,9 +384,11 @@ export function SiteFrame({
         <div ref={headerRow} className="ap-header-inner">
           <Brand site={site} navigate={navigate} />
           {home && o.headerSearch && search}
-          <nav className="ap-main-nav" aria-label="Main navigation">
-            <NavItems {...navProps} />
-          </nav>
+          {showHeaderMenu && (
+            <nav className="ap-main-nav" aria-label="Main navigation">
+              <NavItems {...navProps} />
+            </nav>
+          )}
           {o.allowModeSwitch && (
             <button
               className="ap-mode"
@@ -397,24 +403,26 @@ export function SiteFrame({
               </span>
             </button>
           )}
-          <button
-            className="ap-mobile-trigger"
-            type="button"
-            aria-label={menu ? "Close site menu" : "Open site menu"}
-            aria-expanded={menu}
-            aria-controls={menu ? drawerId : undefined}
-            onClick={(event) => toggleMenu(event.currentTarget)}
-          >
-            <ThemeIcon name={menu ? "xmark" : "bars"} />
-          </button>
+          {showHeaderMenu && (
+            <button
+              className="ap-mobile-trigger"
+              type="button"
+              aria-label={menu ? "Close site menu" : "Open site menu"}
+              aria-expanded={menu}
+              aria-controls={menu ? drawerId : undefined}
+              onClick={(event) => toggleMenu(event.currentTarget)}
+            >
+              <ThemeIcon name={menu ? "xmark" : "bars"} />
+            </button>
+          )}
         </div>
         {!home && o.headerSearch && search && (
           <div className="ap-page-search ap-header-search">{search}</div>
         )}
-        {menu && (
+        {showHeaderMenu && menu && (
           <button className="ap-drawer-scrim" type="button" tabIndex={-1} aria-label="Close navigation drawer" onClick={dismissMenu} />
         )}
-        {menu && (
+        {showHeaderMenu && menu && (
           <div className="ap-mobile-drawer" ref={drawerRef} id={drawerId}>
             <nav
               aria-label="Mobile site navigation"
@@ -502,7 +510,7 @@ export function SiteFrame({
               </button>
             </>
           )}
-          {!o.referenceCatalog && (
+          {showHeaderMenu && !o.referenceCatalog && (
             <button
               type="button"
               onClick={(event) => toggleMenu(event.currentTarget)}

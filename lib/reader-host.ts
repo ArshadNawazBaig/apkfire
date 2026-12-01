@@ -3,6 +3,7 @@ import { lookupVerifiedDomain } from "./domain-store";
 import {
   appOrigin,
   authorizeRequest,
+  loopback as isLoopbackHostname,
   StudioError,
   neonConfigured,
 } from "./server-config";
@@ -26,6 +27,8 @@ export async function readerHost(authority: string | null) {
     ? host.slice(0, -defaultPort.length)
     : host;
   if (workspace ? normalizedHost === workspace.host : loopback) return null;
+  if (workspace && loopback && isLoopbackHostname(workspace.hostname) &&
+      new URL(workspace.protocol + "//" + host).port === workspace.port) return null;
   const hostname = host.replace(/:443$/, "");
   if (hostname.includes(":") || hostname.endsWith(".") || loopback)
     throw new StudioError(404, "Website not found.");

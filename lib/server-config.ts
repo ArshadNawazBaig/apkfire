@@ -59,7 +59,28 @@ export function neonConfigured() {
   return neonConfig() !== null;
 }
 
-function loopback(hostname: string) {
+export function localAdminEmail() {
+  const email = process.env.LOCAL_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) return null;
+  if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    throw new StudioError(503, "Set LOCAL_ADMIN_EMAIL to your Google administrator email.");
+  return email;
+}
+
+export function googleSignInEnabled() {
+  return neonConfigured() || localAdminEmail() !== null;
+}
+
+// Localhost and its numeric addresses have separate cookie jars. Start the
+// browser flow on the hostname registered with Google.
+export function localLoginOrigin(headers: Headers) {
+  const origin = configuredOrigin();
+  if (!origin || !loopback(origin.hostname) || !googleSignInEnabled()) return null;
+  checkLocalHost(headers);
+  return origin.host !== headers.get("host")?.toLowerCase() ? origin.origin : null;
+}
+
+export function loopback(hostname: string) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname.toLowerCase());
 }
 

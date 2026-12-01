@@ -1,30 +1,10 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
-import { authCookie, type GoogleIdentity } from "./google-oauth";
+import type { AdminUser } from "./admin-session";
+import type { GoogleIdentity } from "./google-oauth";
 import { neonPool } from "./neon";
 
-const sessionLifetime = 7 * 24 * 60 * 60;
-
-function tokenHash(value: string | undefined) {
-  if (!value || !/^[a-zA-Z0-9_-]{43}$/.test(value)) return null;
-  return createHash("sha256").update(value).digest("hex");
-}
-
-export async function getAdminUser(): Promise<{
-  id: string;
-  email: string;
-  name: string;
-} | null> {
-  const hash = tokenHash(
-    (await cookies()).get(authCookie("session").name)?.value,
-  );
-  if (!hash) return null;
-  const { rows } = await neonPool().query<{
-    id: string;
-    email: string;
-    name: string;
-  }>(
+export async function readSession(hash: string): Promise<AdminUser | null> {
+  const { rows } = await neonPool().query<AdminUser>(
     `select a.id, a.email, coalesce(nullif(a.name, ''), a.email) as name
        from private.studio_sessions s
        join private.studio_admins a on a.id = s.owner_id
@@ -34,11 +14,12 @@ export async function getAdminUser(): Promise<{
   return rows[0] ?? null;
 }
 
-export async function startAdminSession(identity: GoogleIdentity) {
-  const jar = await cookies();
-  const cookie = authCookie("session");
-  const previous = tokenHash(jar.get(cookie.name)?.value);
-  const token = randomBytes(32).toString("base64url");
+export async function issueSession(
+  identity: GoogleIdentity,
+  previous: string | null,
+  hash: string,
+  lifetime: number,
+) {
   // Claim and pin an allowlisted identity and issue its session in the same statement.
   try {
     const result = await neonPool().query(
@@ -58,11 +39,11 @@ export async function startAdminSession(identity: GoogleIdentity) {
         identity.name,
         identity.authoritativeEmail,
         previous,
-        tokenHash(token),
-        sessionLifetime,
+        hash,
+        lifetime,
       ],
     );
-    if (result.rowCount !== 1) return false;
+    return result.rowCount === 1;
   } catch (error) {
     // A subject already bound to another owner cannot acquire a second account.
     if (
@@ -74,19 +55,8 @@ export async function startAdminSession(identity: GoogleIdentity) {
       return false;
     throw error;
   }
-  jar.set(cookie.name, token, { ...cookie.options, maxAge: sessionLifetime });
-  return true;
 }
 
-export async function endAdminSession() {
-  const jar = await cookies();
-  const cookie = authCookie("session");
-  const hash = tokenHash(jar.get(cookie.name)?.value);
-  if (hash) {
-    await neonPool().query(
-      "delete from private.studio_sessions where token_hash = $1",
-      [hash],
-    );
-  }
-  jar.set(cookie.name, "", { ...cookie.options, maxAge: 0 });
+export async function revokeSession(hash: string) {
+  await neonPool().query("delete from private.studio_sessions where token_hash = $1", [hash]);
 }

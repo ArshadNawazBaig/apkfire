@@ -61,9 +61,15 @@ sqlite3 .local/workspace.sqlite ".backup 'arcadepress-backup.sqlite'"
 
 To restore, stop the server, move the existing `.local` directory to a backup location, create a fresh `.local` directory, and copy the chosen backup into it as `workspace.sqlite`. Restart the server. Keep your separately stored backups private. The bundled sample artwork lives under `public/games` and `public/artwork`.
 
+## Google sign-in for the local studio
+
+Set `APP_ORIGIN=http://localhost:3000`, `LOCAL_ADMIN_EMAIL` to your approved Gmail or Google Workspace address, and `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local`. Leave `DATABASE_URL` empty to use your existing SQLite websites and media. In your Google web application's **Authorized redirect URIs**, add `http://localhost:3000/auth/callback` alongside any hosted callback. Restart the server and open the [local admin](http://localhost:3000/admin). The account menu includes **Sign out**. [Google OAuth client settings](https://console.cloud.google.com/auth/clients)
+
 ## Connect Neon and Google sign-in
 
 All websites share one Neon Postgres database. Site IDs scope their entries, media, domains and feedback. With the connection variables empty, the studio uses SQLite. Switching modes selects a separate workspace. Local drafts and uploaded images stay in the local database.
+
+To edit the same websites from localhost and Vercel, use a restricted pooled `DATABASE_URL` for the same Neon project, branch and database in both environments. Keep `APP_ORIGIN=http://localhost:3000` locally and the HTTPS studio origin in Vercel. Sign in separately in each browser origin with the same approved Google account. Edits made in either studio update the shared data immediately. Copy any SQLite content you want to keep online before switching.
 
 1. Create a Neon project. Copy its pooled PostgreSQL connection string to the server-only `DATABASE_URL` in `.env.local`. Optionally set `DATABASE_URL_UNPOOLED` to the direct connection string for setup. [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app)
 2. From the project directory, run `npm run db:setup` with the database owner role. This applies the admin, workspace, public catalog and feedback schema. Keep the database credentials on the Next.js server.
@@ -112,7 +118,7 @@ Each entry has an editable search title, description, canonical URL and indexing
 
 ## Security and deployment scope
 
-- Local administration trusts the operator of this machine. Local APIs check the request host and require a same-origin browser request for changes. The supplied start scripts bind to `127.0.0.1`.
+- Local administration runs on loopback. Set `LOCAL_ADMIN_EMAIL` to require an approved Google session for private workspace reads and edits. Local APIs also check the request host and require a same-origin browser request for changes.
 - Connected administration uses a server-validated Google identity, an enabled admin record and an HTTP-only session. Studio queries scope private data by owner. The reader fetches published content through the Next.js server using server-only database credentials.
 - The editor saves typed content blocks. React escapes author text and the public renderer handles supported formatting and structured data. Uploads are bounded and re-encoded. Response headers restrict framing, object embedding and browser features.
 - The production CMS uses the Vercel project `apkfire` and Neon. Its `APP_ORIGIN` is `https://apkfire.vercel.app`. Register `https://apkfire.vercel.app/auth/callback` on the Google OAuth web client. Store production credentials in Vercel’s Production environment and redeploy after changing them. The app uses the restricted `arcadepress_app` login. Use the Neon owner connection separately for schema upgrades.

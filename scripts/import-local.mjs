@@ -6,9 +6,9 @@ import {
   CloudinaryRequestError,
 } from "../lib/cloudinary-transport.ts";
 
-class ImportError extends Error {}
+import { ImportError, planMerge, saveReceipts } from "./merge-local.mjs";
 const usage =
-  "npm run db:import-local -- --owner you@example.com [--file .local/workspace.sqlite] [--apply]";
+  "npm run db:import-local -- --owner you@example.com [--file .local/workspace.sqlite] [--merge] [--apply]";
 const safeId = /^[a-zA-Z0-9_-]{1,100}$/;
 
 function optionalRows(db, table) {
@@ -158,7 +158,66 @@ async function insertBatches(client, sql, records, ownerId) {
   }
 }
 
-async function apply(db, state, email) {
+async function insertSnapshot(client, state, ownerId) {
+  await insertBatches(
+    client,
+    `INSERT INTO public.studio_sites(id,owner_id,payload) SELECT s->>'id',$2,s - 'theme' FROM jsonb_array_elements($1) s`,
+    state.sites,
+    ownerId,
+  );
+  const library = state.media.map((asset) => {
+    const managed = state.urls.get(asset.siteId).has(asset.url);
+    return {
+      asset: rewriteUploads(asset, asset.siteId, state.urls),
+      cloudId: managed
+        ? `apkfire/${ownerId}/${asset.siteId}/${asset.id}`
+        : null,
+    };
+  });
+  await insertBatches(
+    client,
+    `INSERT INTO public.studio_media(id,site_id,owner_id,payload,cloud_id)
+     SELECT x#>>'{asset,id}',x#>>'{asset,siteId}',$2,x->'asset',x->>'cloudId' FROM jsonb_array_elements($1) x`,
+    library,
+    ownerId,
+  );
+  await insertBatches(
+    client,
+    `UPDATE public.studio_sites SET payload=s FROM jsonb_array_elements($1) s WHERE owner_id=$2 AND id=s->>'id'`,
+    state.sites.map((s) => rewriteUploads(s, s.id, state.urls)),
+    ownerId,
+  );
+  await insertBatches(
+    client,
+    `INSERT INTO public.studio_entries(id,site_id,owner_id,payload)
+     SELECT e->>'id',e->>'siteId',$2,e FROM jsonb_array_elements($1) e`,
+    state.entries.map((e) => rewriteUploads(e, e.siteId, state.urls)),
+    ownerId,
+  );
+  // Reissue DNS ownership challenges when crossing from local trust into a public deployment.
+  await insertBatches(
+    client,
+    `INSERT INTO public.studio_domains(site_id,owner_id,hostname,record_type,record_value)
+     SELECT d->>'site_id',$2,d->>'hostname',d->>'record_type',d->>'record_value' FROM jsonb_array_elements($1) d`,
+    state.domains,
+    ownerId,
+  );
+  await insertBatches(
+    client,
+    `INSERT INTO public.studio_feedback(id,site_id,entry_id,kind,name,email,message,status,fingerprint,created_at)
+     SELECT id,site_id,entry_id,kind,name,email,message,status,fingerprint,created_at FROM jsonb_populate_recordset(NULL::public.studio_feedback,$1)`,
+    state.feedback,
+  );
+  await insertBatches(
+    client,
+    `INSERT INTO private.studio_votes(site_id,entry_id,reader_key,stars,created_at)
+     SELECT v->>'site_id',v->>'entry_id',v->>'reader_key',(v->>'stars')::smallint,to_timestamp((v->>'created_at')::bigint/1000.0)
+     FROM jsonb_array_elements($1) v`,
+    state.votes,
+  );
+}
+
+async function runImport(db, source, email, { merge, apply }) {
   const address =
     process.env.DATABASE_URL_UNPOOLED?.trim() ||
     process.env.DATABASE_URL?.trim();
@@ -183,92 +242,47 @@ async function apply(db, state, email) {
   });
   await client.connect();
   try {
-    await client.query("BEGIN");
-    await client.query(
-      "LOCK TABLE public.studio_sites IN SHARE ROW EXCLUSIVE MODE",
-    );
-    if (
-      (await client.query("SELECT 1 FROM public.studio_sites LIMIT 1")).rowCount
-    )
-      throw new ImportError(
-        "Choose an empty Neon content database. A previous successful import already contains websites.",
-      );
+    await client.query(apply ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    if (apply) await client.query("LOCK TABLE public.studio_sites IN SHARE ROW EXCLUSIVE MODE");
+    if (!merge && (await client.query("SELECT 1 FROM public.studio_sites LIMIT 1")).rowCount)
+      throw new ImportError("Choose an empty Neon content database or explicitly use --merge.");
     const { rows: owners } = await client.query(
-      "SELECT id FROM private.studio_admins WHERE enabled AND email=$1 FOR SHARE",
-      [email],
+      "SELECT id FROM private.studio_admins WHERE enabled AND email=$1" + (apply ? " FOR SHARE" : ""), [email],
     );
     if (!owners.length)
       throw new ImportError(
         "Add the selected Google administrator to the destination allowlist first.",
       );
     const ownerId = owners[0].id;
+    let state = source;
+    let plan;
+    if (merge) {
+      ({ state, plan } = await planMerge(client, db, source, ownerId));
+      for (const site of plan) console.log(JSON.stringify({
+        action: site.skipped ? "already imported" : "add",
+        sourceId: site.sourceId, targetId: site.targetId, sourceSlug: site.sourceSlug, targetSlug: site.targetSlug,
+      }));
+      if (!apply || !state.sites.length) {
+        await client.query("ROLLBACK");
+        return;
+      }
+      await saveReceipts(client, ownerId, plan);
+    }
+    const uploads = state.media.filter((asset) => asset.url.startsWith("/api/images/"));
+    if (merge && uploads.length) {
+      // Exercise the same constraints and triggers on the whole snapshot before cloud writes.
+      await client.query("SAVEPOINT validate_import");
+      await insertSnapshot(client, state, ownerId);
+      await client.query("ROLLBACK TO SAVEPOINT validate_import");
+    }
     const image = db.prepare("SELECT bytes FROM images WHERE id=?");
-    for (const asset of state.media) {
-      if (!asset.url.startsWith("/api/images/")) continue;
-      const cloudId = `apkfire/${ownerId}/${asset.siteId}/${asset.id}`;
+    for (const asset of uploads) {
       const uploaded = await uploadImage(
-        cloudId,
-        Buffer.from(image.get(asset.id).bytes),
+        `apkfire/${ownerId}/${asset.siteId}/${asset.id}`, Buffer.from(image.get(asset.id).bytes),
       );
       state.urls.get(asset.siteId).set(asset.url, uploaded);
     }
-
-    await insertBatches(
-      client,
-      `INSERT INTO public.studio_sites(id,owner_id,payload) SELECT s->>'id',$2,s - 'theme' FROM jsonb_array_elements($1) s`,
-      state.sites,
-      ownerId,
-    );
-    const library = state.media.map((asset) => {
-      const managed = state.urls.get(asset.siteId).has(asset.url);
-      return {
-        asset: rewriteUploads(asset, asset.siteId, state.urls),
-        cloudId: managed
-          ? `apkfire/${ownerId}/${asset.siteId}/${asset.id}`
-          : null,
-      };
-    });
-    await insertBatches(
-      client,
-      `INSERT INTO public.studio_media(id,site_id,owner_id,payload,cloud_id)
-       SELECT x#>>'{asset,id}',x#>>'{asset,siteId}',$2,x->'asset',x->>'cloudId' FROM jsonb_array_elements($1) x`,
-      library,
-      ownerId,
-    );
-    await insertBatches(
-      client,
-      `UPDATE public.studio_sites SET payload=s FROM jsonb_array_elements($1) s WHERE owner_id=$2 AND id=s->>'id'`,
-      state.sites.map((s) => rewriteUploads(s, s.id, state.urls)),
-      ownerId,
-    );
-    await insertBatches(
-      client,
-      `INSERT INTO public.studio_entries(id,site_id,owner_id,payload)
-       SELECT e->>'id',e->>'siteId',$2,e FROM jsonb_array_elements($1) e`,
-      state.entries.map((e) => rewriteUploads(e, e.siteId, state.urls)),
-      ownerId,
-    );
-    // Reissue DNS ownership challenges when crossing from local trust into a public deployment.
-    await insertBatches(
-      client,
-      `INSERT INTO public.studio_domains(site_id,owner_id,hostname,record_type,record_value)
-       SELECT d->>'site_id',$2,d->>'hostname',d->>'record_type',d->>'record_value' FROM jsonb_array_elements($1) d`,
-      state.domains,
-      ownerId,
-    );
-    await insertBatches(
-      client,
-      `INSERT INTO public.studio_feedback(id,site_id,entry_id,kind,name,email,message,status,fingerprint,created_at)
-       SELECT id,site_id,entry_id,kind,name,email,message,status,fingerprint,created_at FROM jsonb_populate_recordset(NULL::public.studio_feedback,$1)`,
-      state.feedback,
-    );
-    await insertBatches(
-      client,
-      `INSERT INTO private.studio_votes(site_id,entry_id,reader_key,stars,created_at)
-       SELECT v->>'site_id',v->>'entry_id',v->>'reader_key',(v->>'stars')::smallint,to_timestamp((v->>'created_at')::bigint/1000.0)
-       FROM jsonb_array_elements($1) v`,
-      state.votes,
-    );
+    await insertSnapshot(client, state, ownerId);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -284,6 +298,7 @@ async function main() {
       owner: { type: "string" },
       file: { type: "string", default: ".local/workspace.sqlite" },
       apply: { type: "boolean" },
+      merge: { type: "boolean" },
       help: { type: "boolean" },
     },
   });
@@ -300,12 +315,8 @@ async function main() {
     console.log(
       `${state.sites.length} websites, ${state.entries.length} entries, ${state.media.length} media items, ${state.uploads} Cloudinary uploads, ${state.domains.length} domain settings, ${state.feedback.length} feedback items, ${state.votes.length} votes.`,
     );
-    if (values.apply) {
-      await apply(db, state, email);
-      console.log("Workspace imported.");
-    } else {
-      console.log("Dry run complete. Add --apply to import this snapshot.");
-    }
+    if (values.apply || values.merge) await runImport(db, state, email, values);
+    console.log(values.apply ? "Import complete." : "Dry run complete. Add --apply to import this snapshot.");
   } finally {
     db.close();
   }

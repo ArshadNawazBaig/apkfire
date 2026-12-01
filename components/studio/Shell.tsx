@@ -52,6 +52,7 @@ export function Shell({
     b.updatedAt.localeCompare(a.updatedAt),
   );
   const name = workspace.user?.name || "Local editor";
+  const googleSignIn = workspace.googleSignIn || workspace.mode === "connected";
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
@@ -314,11 +315,11 @@ export function Shell({
             </div>
           </div>
           <p className="dialog-desc">
-            {workspace.mode === "local"
-              ? "You are editing on this computer. Google sign-in becomes available when Neon and Google sign-in are configured."
-              : "You are signed in with your Google account."}
+            {googleSignIn
+              ? "You are signed in with your Google account."
+              : "You are editing the local workspace on this computer."}
           </p>
-          {workspace.mode === "connected" && (
+          {googleSignIn && (
             <form action="/auth/signout" method="post">
               <button className="btn secondary">
                 <LogOut size={16} />
