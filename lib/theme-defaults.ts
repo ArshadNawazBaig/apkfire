@@ -7,9 +7,17 @@ import type {
   AppSection,
   AppynOptions,
   Entry,
+  EntryAdPlacement,
   Site,
   Theme,
 } from "./types";
+
+export const entryAdPlacements = ["header", "single", "singleMiddle", "sidebar", "footer"] as const;
+
+export function disabledEntryAds(entry: Pick<Entry, "disabledAds">): readonly EntryAdPlacement[] {
+  // An explicit empty list enables every placement. An unconfigured entry starts with ads off.
+  return entry.disabledAds ?? entryAdPlacements;
+}
 
 export const gridColumns = {
   desktopColumns: { from: 2, to: 12, initial: 10 },

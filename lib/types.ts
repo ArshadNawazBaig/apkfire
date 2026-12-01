@@ -17,7 +17,8 @@ export type AppInfoField =
   | "price";
 export type SocialNetwork =
   "facebook" | "x" | "instagram" | "youtube" | "pinterest" | "telegram";
-export type AdPlacement = "header" | "home" | "single" | "singleMiddle" | "sidebar" | "footer";
+export type EntryAdPlacement = (typeof import("./theme-defaults").entryAdPlacements)[number];
+export type AdPlacement = EntryAdPlacement | "home";
 export interface AdBanner {
   desktop: string;
   mobile: string;
@@ -33,7 +34,6 @@ export interface MenuItem {
   url: string;
   parentId?: string;
 }
-export type EntryAdPlacement = Exclude<AdPlacement, "home">;
 export interface ContentBox {
   id: string;
   title: string;

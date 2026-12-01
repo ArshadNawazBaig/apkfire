@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { disabledEntryAds, entryAdPlacements } from "@/lib/theme-defaults";
 import type {
   ContentBox,
   Entry,
@@ -208,13 +209,13 @@ export function EntryAds({
   entry: Entry;
   onChange: (patch: Partial<Entry>) => void;
 }) {
-  const hidden = entry.disabledAds ?? [];
+  const hidden = disabledEntryAds(entry);
   return (
     <details className="cms-entry-ads">
       <summary>Ad placements</summary>
-      <p>Choose which site banners may appear on this entry.</p>
+      <p>Select the site banners you want to show on this entry.</p>
       <div className="cms-ad-checks">
-        {(Object.keys(placements) as EntryAdPlacement[]).map((key) => (
+        {entryAdPlacements.map((key) => (
           <label className="cms-checkbox" key={key}>
             <input
               type="checkbox"

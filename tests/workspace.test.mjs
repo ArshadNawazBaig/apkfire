@@ -696,5 +696,50 @@ test(
       for (const pattern of [main, mobile, footer, /Editorial guides/, /Meet the editors/]) assert.match(restored, pattern);
       assert.match(await markup(root + "/" + app.slug + "/amp"), /Meet the editors/);
     });
+
+    await t.test("entry ad placements are opt-in on the public reader and AMP", async () => {
+      const workspace = await (await fetch(url)).json();
+      const site = workspace.sites.find((item) => item.id === first.id);
+      const published = workspace.entries.filter((entry) => entry.siteId === site.id && entry.status === "published");
+      let app = published.find((entry) => entry.postKind === "app");
+      const page = published.find((entry) => entry.type === "page");
+      const blog = published.find((entry) => entry.postKind === "blog");
+      const slots = ["header", "single", "singleMiddle", "sidebar", "footer"];
+      const ads = { ...site.theme.appyn.ads };
+      for (const slot of slots) {
+        ads[slot] = { desktop: "/artwork/appyn-demo-ad.webp", mobile: "", alt: "Test placement " + slot, url: "" };
+      }
+      const appyn = { ...site.theme.appyn, ads, amp: true, singleSidebar: "right" };
+      const saved = await write({ action: "saveSite", site: { ...site, theme: { ...site.theme, appyn } }, expectedRevision: site.revision });
+      assert.equal(saved.status, 200);
+
+      async function checkAds(path, expected) {
+        const response = await fetch(base + "/sites/" + site.slug + "/" + path);
+        assert.equal(response.status, 200, path);
+        const markup = await response.text();
+        const visible = [...markup.matchAll(/<(?:img|amp-img)\b[^>]*\balt="Test placement (\w+)"/g)]
+          .map((match) => match[1]).sort();
+        assert.deepEqual(visible, [...expected].sort(), path);
+      }
+      async function savePlacements(disabledAds) {
+        const response = await write({
+          action: "saveEntry", siteId: site.id, entry: { ...app, disabledAds }, expectedUpdatedAt: app.updatedAt,
+        });
+        assert.equal(response.status, 200);
+        app = (await response.json()).entry;
+        assert.deepEqual(app.disabledAds, disabledAds);
+      }
+
+      await checkAds(app.slug, []);
+      await checkAds(app.slug + "/amp", []);
+      await savePlacements([]);
+      await checkAds(app.slug, slots);
+      await checkAds(app.slug + "/amp", ["single", "singleMiddle"]);
+      await savePlacements(["header", "singleMiddle", "sidebar", "footer"]);
+      await checkAds(app.slug, ["single"]);
+      await checkAds(app.slug + "/amp", ["single"]);
+      await checkAds(page.slug, []);
+      await checkAds(blog.slug, []);
+    });
   },
 );

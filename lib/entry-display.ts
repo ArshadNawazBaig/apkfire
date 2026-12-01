@@ -1,4 +1,4 @@
-import { entryKind, getAppynOptions } from "./theme-defaults";
+import { disabledEntryAds, entryKind, getAppynOptions } from "./theme-defaults";
 import { themeSectionEnabled } from "./theme-sections";
 import type { AppSection, AppynOptions, Block, ContentBox, Entry, Site } from "./types";
 
@@ -47,10 +47,11 @@ export function appSectionsForView(
 }
 
 export function themeForEntry(site: Site, entry: Entry): Site {
-  if (!entry.disabledAds?.length) return site;
+  const hidden = disabledEntryAds(entry);
+  if (!hidden.length) return site;
   const options = getAppynOptions(site.theme);
   const ads = { ...options.ads };
-  for (const slot of entry.disabledAds)
+  for (const slot of hidden)
     ads[slot] = { desktop: "", mobile: "", alt: "", url: "" };
   return { ...site, theme: { ...site.theme, appyn: { ...options, ads } } };
 }

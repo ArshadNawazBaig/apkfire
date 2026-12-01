@@ -8,6 +8,7 @@ import {
 } from "./field-validation";
 import { block, boxList } from "./block-validation";
 import { categoryName, categoryNameError, maxCategoryLength } from "./categories";
+import { entryAdPlacements } from "./theme-defaults";
 export { idSchema } from "./field-validation";
 
 const slug = z
@@ -76,8 +77,8 @@ export const entrySchema = z.object({
   updatedAt: date,
   blocks: z.array(block).max(500),
   disabledAds: z
-    .array(z.enum(["header", "single", "singleMiddle", "sidebar", "footer"]))
-    .max(5)
+    .array(z.enum(entryAdPlacements))
+    .max(entryAdPlacements.length)
     .refine((items) => new Set(items).size === items.length)
     .optional(),
   customBoxes: boxList.optional(),
