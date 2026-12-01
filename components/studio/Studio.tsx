@@ -6,6 +6,7 @@ import { mergeWorkspaceChange, type WorkspaceChange } from "@/lib/workspace-chan
 import * as api from "@/lib/client";
 import { withCategory } from "@/lib/categories";
 import type { Entry, MediaAsset, Site, Workspace } from "@/lib/types";
+import type { MediaUploadContext } from "@/lib/media-context";
 import { ContentList } from "@/components/content/ContentList";
 import { Overview } from "./Overview";
 import { Shell } from "./Shell";
@@ -350,8 +351,8 @@ export function Studio({
     notify(e.status === "draft" ? "Draft saved" : "Content published");
     return withCategory(options, saved);
   }
-  async function upload(file: File, alt: string): Promise<MediaAsset> {
-    const change = await api.uploadMedia(activeSite.id, file, alt);
+  async function upload(file: File, alt: string, context?: MediaUploadContext): Promise<MediaAsset> {
+    const change = await api.uploadMedia(activeSite.id, file, alt, context);
     applyChange(change);
     notify("Image added to library");
     return change.asset;

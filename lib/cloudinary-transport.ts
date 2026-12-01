@@ -26,14 +26,27 @@ export async function signedCloudRequest(
   action: "upload" | "destroy",
   publicId: string,
   file?: Buffer,
+  relativeFolder?: string,
 ) {
   const { cloud, key, secret } = config();
   const parameters: Record<string, string> = {
     public_id: publicId,
     timestamp: String(Math.floor(Date.now() / 1000)),
   };
-  if (action === "upload") parameters.overwrite = "false";
-  if (action === "destroy") parameters.invalidate = "true";
+  if (action === "upload") {
+    parameters.overwrite = "false";
+    const root = process.env.CLOUDINARY_ASSET_FOLDER?.trim().replace(/\/+$/, "");
+    if (root) {
+      const invalidSegment = relativeFolder?.split("/").some(
+        (part) => !part || part === "." || part === ".." || /[\\\u0000-\u001f\u007f]/.test(part),
+      );
+      if (invalidSegment)
+        throw new CloudinaryRequestError(400, "Invalid Media Library folder path.");
+      parameters.asset_folder = relativeFolder ? root + "/" + relativeFolder : root;
+    }
+  } else {
+    parameters.invalidate = "true";
+  }
   const signed = Object.keys(parameters)
     .sort()
     .map((k) => k + "=" + parameters[k])

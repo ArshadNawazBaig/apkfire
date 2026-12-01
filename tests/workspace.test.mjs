@@ -423,6 +423,13 @@ test(
       const form = new FormData();
       form.set("siteId", first.id);
       form.set("file", new Blob([pixels], { type: "image/png" }), "test.png");
+      form.set("context", JSON.stringify({ kind: "theme", section: "../other-site" }));
+      const invalid = await fetch(base + "/api/media", {
+        method: "POST", headers: { Origin: base }, body: form,
+      });
+      assert.equal(invalid.status, 400);
+      const uploadContext = { kind: "entry", entryId: "unsaved-post", entryType: "post", section: "cover" };
+      form.set("context", JSON.stringify(uploadContext));
       const upload = await fetch(base + "/api/media", {
         method: "POST",
         headers: { Origin: base, Prefer: "return=changes" },
@@ -431,6 +438,7 @@ test(
       assert.equal(upload.status, 201);
       const image = await upload.json();
       assert.deepEqual(Object.keys(image).sort(), ["action", "asset"]);
+      assert.deepEqual(image.asset.uploadContext, uploadContext);
       const served = await fetch(base + image.asset.url);
       assert.equal(served.headers.get("content-type"), "image/webp");
       const etag = served.headers.get("etag");

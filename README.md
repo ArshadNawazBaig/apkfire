@@ -92,6 +92,8 @@ To move existing local websites, preview the import with `npm run db:import-loca
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `.env.local` and restart the application. These credentials stay on the server. Connected uploads use signed Cloudinary requests. The database stores image metadata and the Cloudinary public ID, while Cloudinary stores the image itself. In local mode, image uploads always go to SQLite.
 
+For a Cloudinary environment using dynamic folders, set `CLOUDINARY_ASSET_FOLDER=ArcadePress` and grant the project key the Manager role on that folder. Under each website’s folder, Media Library uploads go into `media`, theme uploads into `theme/<section>`, and editor uploads into `posts/<record-id>/<section>` or `pages/<record-id>/<section>`. For example, a post’s cover and screenshots share a record folder even after the title changes. Leave the variable empty for fixed folder mode. [Cloudinary folder modes](https://cloudinary.com/documentation/folder_modes)
+
 The media library accepts JPEG, PNG and WebP files up to 8 MiB and 32 megapixels. The server checks the input, decodes it, applies orientation, strips embedded metadata, downsizes the longest edge to at most 2,400 pixels and stores WebP. An image in use by a page or post must be removed from that entry before deletion. Cloudinary's image delivery URLs are public. Keep private source material outside the publishing library. [Cloudinary signed requests](https://cloudinary.com/documentation/authentication_signatures)
 
 ## Connect a website domain

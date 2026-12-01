@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Globe2, ImageIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
 import type { Entry, MediaAsset, Seo, Site } from "@/lib/types";
-import { MediaPicker, type MediaUpload } from "./MediaPicker";
+import { forEntrySection, MediaPicker, type MediaUpload } from "./MediaPicker";
 import { PostFormat } from "./PostFormat";
 import { EntryAds } from "./CustomBoxes";
 
@@ -217,7 +217,7 @@ export function EntrySettings({
       {choosingCover && (
         <MediaPicker
           media={media}
-          onUpload={onUpload}
+          onUpload={forEntrySection(onUpload, "cover")}
           onClose={() => setChoosingCover(false)}
           onPick={(asset) => {
             onChange({ coverImage: asset.url });

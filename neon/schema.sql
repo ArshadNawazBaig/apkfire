@@ -34,12 +34,29 @@ create table if not exists public.studio_media (
   deleting boolean not null default false,
   primary key (site_id,id),
   foreign key (owner_id,site_id) references public.studio_sites(owner_id,id) on delete cascade,
-  check ((payload->>'id') is not distinct from id and (payload->>'siteId') is not distinct from site_id),
-  check (cloud_id = 'apkfire/' || owner_id::text || '/' || site_id || '/' || id)
+  check ((payload->>'id') is not distinct from id and (payload->>'siteId') is not distinct from site_id)
 );
 
 -- Bundled images imported from SQLite are served by Next.js and have no Cloudinary original.
 alter table public.studio_media alter column cloud_id drop not null;
+
+-- Accept both Cloudinary namespaces while enforcing ownership of each public ID.
+do $media_namespace$
+begin
+  if not exists (select 1 from pg_constraint
+    where conrelid = 'public.studio_media'::regclass and conname = 'studio_media_cloud_id_path') then
+    alter table public.studio_media add constraint studio_media_cloud_id_path check (cloud_id in (
+      'ArcadePress/' || owner_id::text || '/' || site_id || '/' || id,
+      'apkfire/' || owner_id::text || '/' || site_id || '/' || id
+    ));
+  end if;
+  if exists (select 1 from pg_constraint where conrelid = 'public.studio_media'::regclass
+    and conname = 'studio_media_check1' and contype = 'c'
+    and pg_get_expr(conbin, conrelid) like '%''apkfire/''%' and pg_get_expr(conbin, conrelid) like '%cloud_id%') then
+    alter table public.studio_media drop constraint studio_media_check1;
+  end if;
+end;
+$media_namespace$;
 
 create index if not exists studio_entries_owner on public.studio_entries(owner_id,site_id);
 create index if not exists studio_entries_published on public.studio_entries(site_id,status);
@@ -99,7 +116,7 @@ begin
   for reference_url in
     select distinct image_url from unnest(urls) image_url
       where image_url like '/api/images/%'
-      or image_url ~ '^https://res[.]cloudinary[.]com/[^/]+/image/upload/(v[0-9]+/)?apkfire/[^/]+/[^/]+/[^/]+[.]webp$'
+      or image_url ~ '^https://res[.]cloudinary[.]com/[^/]+/image/upload/(v[0-9]+/)?(ArcadePress|apkfire)/[^/]+/[^/]+/[^/]+[.]webp$'
       order by image_url
   loop
     select deleting into in_removal from public.studio_media

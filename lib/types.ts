@@ -312,6 +312,7 @@ export interface MediaAsset {
   alt: string;
   size: number;
   createdAt: string;
+  uploadContext?: import("./media-context").MediaUploadContext;
 }
 
 export interface Workspace {

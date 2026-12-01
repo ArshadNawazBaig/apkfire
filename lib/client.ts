@@ -1,4 +1,5 @@
 import type { Entry, Site, Workspace } from "./types";
+import type { MediaUploadContext } from "./media-context";
 import type { WorkspaceChange } from "./workspace-changes";
 
 async function workspaceRequest<T>(url: string, init?: RequestInit): Promise<T> {
@@ -60,11 +61,12 @@ export function deleteMedia(siteId: string, id: string) {
   return change({ action: "deleteMedia", siteId, id });
 }
 
-export function uploadMedia(siteId: string, file: File, alt = "") {
+export function uploadMedia(siteId: string, file: File, alt = "", context?: MediaUploadContext) {
   const form = new FormData();
   form.set("siteId", siteId);
   form.set("file", file);
   form.set("alt", alt);
+  if (context) form.set("context", JSON.stringify(context));
   return workspaceRequest<SavedMedia>("/api/media", {
     method: "POST",
     headers: preference,

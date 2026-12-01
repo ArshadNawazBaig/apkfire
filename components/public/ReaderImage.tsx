@@ -4,7 +4,7 @@ import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
 // Only transform the CMS's own original, unsigned Cloudinary uploads. Preserve
 // external URLs, local images and publisher-supplied transformations verbatim.
-const managedUpload = /^(https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/)((?:v\d+\/)?apkfire\/[\w-]+\/[\w-]+\/[\w-]+\.webp)$/i;
+const managedUpload = /^(https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/)((?:v\d+\/)?(?:ArcadePress|apkfire)\/[\w-]+\/[\w-]+\/[\w-]+\.webp)$/i;
 const widths = {
   icon: [64, 128, 256, 512, 1024],
   cover: [480, 800, 1280, 1920],

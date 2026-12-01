@@ -15,8 +15,8 @@ async function cloudRequest(...args: Parameters<typeof signedCloudRequest>) {
   }
 }
 
-export async function uploadCloudImage(publicId: string, bytes: Buffer) {
-  const image = await cloudRequest("upload", publicId, bytes);
+export async function uploadCloudImage(publicId: string, bytes: Buffer, folder: string) {
+  const image = await cloudRequest("upload", publicId, bytes, folder);
   if (
     image.public_id !== publicId ||
     !image.secure_url?.startsWith("https://res.cloudinary.com/")

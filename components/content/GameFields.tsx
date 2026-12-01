@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
 import type { Block, MediaAsset } from "@/lib/types";
-import { MediaPicker, type MediaUpload } from "./MediaPicker";
+import { forEntrySection, MediaPicker, type MediaUpload } from "./MediaPicker";
 import { BlockEditor } from "./BlockEditor";
 
 const emptyContent: Block[] = [];
@@ -309,7 +309,7 @@ export function GameFields({ block, update, media, onUpload }: Props) {
             blocks={block.downloadContent ?? emptyContent}
             label="Download section content"
             media={media}
-            onUpload={onUpload}
+            onUpload={forEntrySection(onUpload, "downloads")}
             onChange={(downloadContent) => update({ downloadContent })}
             allowGame={false}
           />
@@ -474,7 +474,7 @@ export function GameFields({ block, update, media, onUpload }: Props) {
       {picking && (
         <MediaPicker
           media={media}
-          onUpload={onUpload}
+          onUpload={forEntrySection(onUpload, "screenshots")}
           onClose={() => setPicking(false)}
           onPick={(asset) => {
             update({

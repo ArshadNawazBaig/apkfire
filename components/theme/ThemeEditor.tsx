@@ -1,5 +1,6 @@
 "use client";
 import type { WorkspaceChange } from "@/lib/workspace-changes";
+import type { MediaUploadContext } from "@/lib/media-context";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronRight, Eye, LockKeyhole, Monitor, RotateCcw, Save, Smartphone, Tablet } from "lucide-react";
@@ -34,9 +35,17 @@ interface Props {
   onWorkspaceChange: (change: WorkspaceChange) => void;
   entries: Entry[];
   media?: MediaAsset[];
-  onUpload?: MediaUpload;
+  onUpload?: MediaUpload<MediaUploadContext>;
   onSave: (site: Site, expectedRevision?: string | null) => Promise<Site>;
 }
+
+type ThemeMediaSection = Extract<MediaUploadContext, { kind: "theme" }>["section"];
+const mediaSections: Partial<Record<PanelSection, ThemeMediaSection>> = {
+  general: "branding",
+  footer: "branding",
+  home: "covers",
+  ads: "advertisements",
+};
 
 export function ThemeEditor({
   site,
@@ -66,10 +75,12 @@ export function ThemeEditor({
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const {
-    upload,
+    upload: uploadMedia,
     uploading,
     active: activeUploads,
   } = useTrackedMediaUpload(onUpload, saving);
+  const upload: MediaUpload | undefined = uploadMedia && ((file, alt) =>
+    uploadMedia(file, alt, { kind: "theme", section: mediaSections[group] ?? "content" }));
   const revision = useRef<string | null>(site.revision ?? null);
   const scroller = useRef<HTMLElement>(null);
   const dirty = JSON.stringify(theme) !== JSON.stringify(baseline);

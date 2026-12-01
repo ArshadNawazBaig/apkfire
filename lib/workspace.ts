@@ -12,6 +12,8 @@ import { checkLocalHost, localAdminEmail, neonConfigured, StudioError } from "./
 import { databaseError, neonPool, withTransaction } from "./neon";
 import { getAdminUser } from "./admin-session";
 import { removeCloudImage, uploadCloudImage } from "./cloudinary";
+import { cloudMediaFolder, cloudMediaPublicId } from "./cloudinary-folders";
+import type { MediaUploadContext } from "./media-context";
 import { timestampEntry } from "./entry-dates";
 import {
   assignEntryCategory,
@@ -110,6 +112,27 @@ export async function verifySite(session: WorkspaceSession, siteId: string) {
     });
   if (!result.rowCount)
     throw new StudioError(404, "This website could not be found.");
+}
+
+export async function mediaDestination(session: WorkspaceSession, siteId: string, context?: MediaUploadContext) {
+  if (!session) {
+    await verifySite(session, siteId);
+    return { context };
+  }
+  // One ownership-scoped lookup. A new editor draft has no entry row yet.
+  const { rows } = await neonPool().query<{
+    name: string; slug: string; entryType: Entry["type"] | null;
+  }>(
+    `SELECT s.payload->>'name' AS name, s.slug, e.payload->>'type' AS "entryType"
+     FROM studio_sites s LEFT JOIN studio_entries e ON e.site_id=s.id AND e.owner_id=s.owner_id AND e.id=$3
+     WHERE s.id=$1 AND s.owner_id=$2`,
+    [siteId, session.user.id, context?.kind === "entry" ? context.entryId : null],
+  ).catch((error) => { throw databaseError(error); });
+  const site = rows[0];
+  if (!site) throw new StudioError(404, "This website could not be found.");
+  const record = context?.kind === "entry" && site.entryType
+    ? { ...context, entryType: site.entryType } : context;
+  return { context: record, folder: cloudMediaFolder(site, record) };
 }
 
 async function saveSite(
@@ -395,6 +418,7 @@ export async function storeImage(
   bytes: Buffer,
   name: string,
   alt: string,
+  destination: Awaited<ReturnType<typeof mediaDestination>>,
   changesOnly = false,
 ) {
   const id = crypto.randomUUID();
@@ -406,6 +430,7 @@ export async function storeImage(
     name,
     alt,
     createdAt: new Date().toISOString(),
+    ...(destination.context ? { uploadContext: destination.context } : {}),
   };
   if (!session) {
     const state = addLocalMedia(asset, bytes);
@@ -414,8 +439,9 @@ export async function storeImage(
       : { ...(await localWorkspace(state)), uploadedAssetId: id };
   }
   const ownerId = session.user.id;
-  const cloudId = "apkfire/" + ownerId + "/" + siteId + "/" + id;
-  asset.url = await uploadCloudImage(cloudId, bytes);
+  const cloudId = cloudMediaPublicId(ownerId, siteId, id);
+  if (!destination.folder) throw new StudioError(500, "The image folder is missing.");
+  asset.url = await uploadCloudImage(cloudId, bytes, destination.folder);
   // Serialize the insert and recovery probe for this upload. A pool connection
   // can fail after sending COMMIT but before the client receives the result.
   const lockUpload = (client: PoolClient) =>

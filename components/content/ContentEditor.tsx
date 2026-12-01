@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, Eye, PencilLine, Save } from "lucide-react";
 import type { Entry, MediaAsset, Site } from "@/lib/types";
+import type { MediaUploadContext } from "@/lib/media-context";
 import { siteCategoryNames, withCategory } from "@/lib/categories";
 import { gameWebsiteLink, secureLink, timerSeconds, websiteButtonText } from "@/lib/field-validation";
 import { ThemePreview } from "@/components/public/ThemePreview";
@@ -22,7 +23,7 @@ interface ContentEditorProps {
   media?: MediaAsset[];
   onSave: (entry: Entry, expectedUpdatedAt?: string) => Promise<Entry | void>;
   onBack: () => void;
-  onUpload?: MediaUpload;
+  onUpload?: MediaUpload<MediaUploadContext>;
 }
 
 type Recovery = { base: string; draft: Entry; slugManuallySet: boolean };
@@ -155,7 +156,14 @@ export function ContentEditor({
   const initialVersion = useRef(entry?.updatedAt);
   const recoveryKey = `apkfire:editor:${site.id}:${kind}:${entry?.id || "new"}`;
   const saving = useRef(false);
-  const { upload, uploading, active } = useTrackedMediaUpload(onUpload, saving);
+  const { upload: uploadMedia, uploading, active } = useTrackedMediaUpload(onUpload, saving);
+  const upload: MediaUpload | undefined = uploadMedia && ((file, alt, section = "content") =>
+    uploadMedia(file, alt, {
+      kind: "entry",
+      entryId: draft.id,
+      entryType: draft.type,
+      section,
+    }));
   useUnsavedChanges(dirty || busy || uploading, saving, recoveryKey);
   useEffect(() => {
     const saved = readRecovery(

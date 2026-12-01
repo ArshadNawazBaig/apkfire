@@ -5,6 +5,8 @@ import {
   signedCloudRequest,
   CloudinaryRequestError,
 } from "../lib/cloudinary-transport.ts";
+import { cloudMediaFolder, cloudMediaPublicId } from "../lib/cloudinary-folders.ts";
+import { mediaContextSchema } from "../lib/media-context.ts";
 
 import { ImportError, planMerge, saveReceipts } from "./merge-local.mjs";
 const usage =
@@ -21,9 +23,9 @@ function optionalRows(db, table) {
 
 // Follow the image-bearing fields in the persisted theme, editor blocks, and media library.
 // Ordinary text and alt text can also mention a local URL and belong to the author.
-function rewriteUploads(record, siteId, urls) {
+function rewriteUploads(record, siteId, urls, onReference) {
   const output = structuredClone(record);
-  function replace(url) {
+  function replace(url, section) {
     if (
       typeof url !== "string" ||
       !/^\/api\/images\/[a-zA-Z0-9_-]{1,100}$/.test(url)
@@ -34,35 +36,55 @@ function rewriteUploads(record, siteId, urls) {
       throw new ImportError(
         `Missing local image in the library for website ${siteId}.`,
       );
+    if (onReference && section) onReference(url, section);
     return found;
   }
-  function replaceField(object, key) {
-    if (typeof object[key] === "string") object[key] = replace(object[key]);
+  function replaceField(object, key, section) {
+    if (typeof object[key] === "string") object[key] = replace(object[key], section);
   }
   function replaceBlocks(blocks = []) {
     for (const block of blocks) {
-      replaceField(block, "url");
-      for (const shot of block.screenshots ?? []) replaceField(shot, "url");
-      for (const item of block.downloadContent ?? []) replaceField(item, "url");
+      replaceField(block, "url", "content");
+      for (const shot of block.screenshots ?? []) replaceField(shot, "url", "screenshots");
+      for (const item of block.downloadContent ?? []) replaceField(item, "url", "downloads");
     }
   }
   const theme = output.theme?.appyn;
   if (theme) {
-    replaceField(theme, "logo");
-    replaceField(theme, "footerLogo");
-    replaceField(theme, "favicon");
-    if (theme.covers) theme.covers = theme.covers.map(replace);
+    replaceField(theme, "logo", "branding");
+    replaceField(theme, "footerLogo", "branding");
+    replaceField(theme, "favicon", "branding");
+    if (theme.covers) theme.covers = theme.covers.map((url) => replace(url, "covers"));
     for (const banner of Object.values(theme.ads ?? {})) {
-      replaceField(banner, "desktop");
-      replaceField(banner, "mobile");
+      replaceField(banner, "desktop", "advertisements");
+      replaceField(banner, "mobile", "advertisements");
     }
     for (const box of theme.permanentBoxes ?? []) replaceBlocks(box.blocks);
   }
   replaceField(output, "url");
-  replaceField(output, "coverImage");
+  replaceField(output, "coverImage", "cover");
   replaceBlocks(output.blocks);
   for (const box of output.customBoxes ?? []) replaceBlocks(box.blocks);
   return output;
+}
+
+// Legacy SQLite assets have no upload context. An image shared between
+// multiple locations belongs in the website's general media folder.
+function importContexts(state) {
+  const folders = new Map();
+  for (const site of state.sites) folders.set(site.id, new Map());
+  function collect(siteId, url, context) {
+    const records = folders.get(siteId);
+    const old = records.get(url);
+    records.set(url, old && JSON.stringify(old) !== JSON.stringify(context) ? { kind: "library" } : context);
+  }
+  for (const site of state.sites) rewriteUploads(site, site.id, state.urls, (url, section) => {
+    collect(site.id, url, { kind: "theme", section: section === "screenshots" || section === "downloads" ? "content" : section });
+  });
+  for (const entry of state.entries) rewriteUploads(entry, entry.siteId, state.urls, (url, section) => {
+    collect(entry.siteId, url, { kind: "entry", entryId: entry.id, entryType: entry.type, section });
+  });
+  return folders;
 }
 
 function sourceSnapshot(db) {
@@ -116,8 +138,8 @@ function sourceSnapshot(db) {
   };
 }
 
-async function uploadImage(publicId, bytes) {
-  const receipt = await signedCloudRequest("upload", publicId, bytes);
+async function uploadImage(publicId, bytes, folder) {
+  const receipt = await signedCloudRequest("upload", publicId, bytes, folder);
   const prefix =
     "https://res.cloudinary.com/" +
     process.env.CLOUDINARY_CLOUD_NAME.trim() +
@@ -174,7 +196,7 @@ async function insertSnapshot(client, state, ownerId) {
     return {
       asset: rewriteUploads(asset, asset.siteId, state.urls),
       cloudId: managed
-        ? `apkfire/${ownerId}/${asset.siteId}/${asset.id}`
+        ? cloudMediaPublicId(ownerId, asset.siteId, asset.id)
         : null,
     };
   });
@@ -281,9 +303,14 @@ async function runImport(db, source, email, { merge, apply }) {
       await client.query("ROLLBACK TO SAVEPOINT validate_import");
     }
     const image = db.prepare("SELECT bytes FROM images WHERE id=?");
+    const sitesById = new Map(state.sites.map(site => [site.id, site]));
+    const inferred = uploads.length ? importContexts(state) : new Map();
     for (const asset of uploads) {
+      const sourceContext = asset.uploadContext ?? inferred.get(asset.siteId)?.get(asset.url);
+      const context = sourceContext && mediaContextSchema.parse(sourceContext);
       const uploaded = await uploadImage(
-        `apkfire/${ownerId}/${asset.siteId}/${asset.id}`, Buffer.from(image.get(asset.id).bytes),
+        cloudMediaPublicId(ownerId, asset.siteId, asset.id), Buffer.from(image.get(asset.id).bytes),
+        cloudMediaFolder(sitesById.get(asset.siteId), context),
       );
       state.urls.get(asset.siteId).set(asset.url, uploaded);
     }

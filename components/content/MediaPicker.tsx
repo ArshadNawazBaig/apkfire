@@ -11,17 +11,25 @@ import {
 import { ImageIcon, LoaderCircle, Search, Upload, X } from "lucide-react";
 import { PagedMediaGrid } from "./PagedMediaGrid";
 import type { MediaAsset } from "@/lib/types";
+import type { MediaUploadContext } from "@/lib/media-context";
 
-export type MediaUpload = (file: File, alt: string) => Promise<MediaAsset>;
+type EntrySection = NonNullable<Extract<MediaUploadContext, { kind: "entry" }>["section"]>;
+export type MediaUpload<Context = EntrySection> = (
+  file: File, alt: string, context?: Context,
+) => Promise<MediaAsset>;
 
-export function useTrackedMediaUpload(
-  onUpload: MediaUpload | undefined,
+export function forEntrySection(upload: MediaUpload | undefined, section: EntrySection): MediaUpload | undefined {
+  return upload && ((file, alt) => upload(file, alt, section));
+}
+
+export function useTrackedMediaUpload<Context>(
+  onUpload: MediaUpload<Context> | undefined,
   saving?: RefObject<boolean>,
 ) {
   const active = useRef(0);
   const [uploading, setUploading] = useState(false);
-  const upload = useCallback<MediaUpload>(
-    (file, alt) => {
+  const upload = useCallback<MediaUpload<Context>>(
+    (file, alt, context) => {
       if (!onUpload || saving?.current) {
         return Promise.reject(
           new Error("Finish saving before uploading another image."),
@@ -29,7 +37,7 @@ export function useTrackedMediaUpload(
       }
       active.current++;
       setUploading(true);
-      const result = Promise.resolve().then(() => onUpload(file, alt));
+      const result = Promise.resolve().then(() => onUpload(file, alt, context));
       // The editor inserts its image in the awaiting consumer. Release the guard
       // after that continuation, including any next file in a multi-image paste.
       const settle = () =>

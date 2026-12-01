@@ -58,6 +58,93 @@ function writeSource(path, sites, entries, media) {
   } finally { sqlite.close(); }
 }
 
+test("Cloudinary imports organize legacy references and unsaved drafts by website and record", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "arcadepress-folders-"));
+  const server = await disposablePostgres(t, dir);
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  if (!server) return;
+  const { db, url } = server;
+  await db.query("INSERT INTO private.studio_admins(email) VALUES($1)", [roleEmail]);
+  const file = join(dir, "source.sqlite");
+  const site = { id: "web", slug: "a-library", name: "A Library" };
+  const entry = { id: "record-1", siteId: site.id, type: "post", title: "Guide", slug: "guide", status: "published", blocks: [], coverImage: "/api/images/cover" };
+  const media = ["cover", "loose", "unsaved"].map(id => ({
+    id, siteId: site.id, url: "/api/images/" + id, name: id + ".webp",
+  }));
+  media[2].uploadContext = { kind: "entry", entryType: "page", entryId: "draft-1", section: "content" };
+  writeSource(file, [site], [entry], media);
+  const sqlite = new DatabaseSync(file);
+  try {
+    for (const { id } of media) sqlite.prepare("INSERT INTO images VALUES (?,?)").run(id, Buffer.from("fixture"));
+  } finally { sqlite.close(); }
+  const stub = join(dir, "provider.mjs");
+  const receipts = join(dir, "receipts.jsonl");
+  await writeFile(stub, `
+    import { appendFileSync } from "node:fs";
+    globalThis.fetch = async (url, { body }) => {
+      if (url !== "https://api.cloudinary.com/v1_1/testing/image/upload") throw new Error("Unexpected request");
+      const public_id = body.get("public_id");
+      appendFileSync(process.env.RECEIPTS, JSON.stringify([public_id, body.get("asset_folder")]) + "\\n");
+      return Response.json({ public_id, secure_url: "https://res.cloudinary.com/testing/image/upload/v1/" + public_id + ".webp" });
+    };
+  `);
+  await exec(process.execPath, ["--experimental-strip-types", "--import", stub, join(root, "scripts/import-local.mjs"), "--owner", roleEmail, "--file", file, "--apply"], {
+    cwd: dir, env: {
+      PATH: process.env.PATH, DATABASE_URL_UNPOOLED: url, CLOUDINARY_CLOUD_NAME: "testing", CLOUDINARY_API_KEY: "test",
+      CLOUDINARY_API_SECRET: "test", CLOUDINARY_ASSET_FOLDER: "ArcadePress", RECEIPTS: receipts,
+    },
+  });
+  const uploads = (await readFile(receipts, "utf8")).trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(uploads.map(([, folder]) => folder), [
+    "ArcadePress/A Library/posts/record-1/cover", "ArcadePress/A Library/media", "ArcadePress/A Library/pages/draft-1/content",
+  ]);
+  for (const [id] of uploads) {
+    assert(id.startsWith("ArcadePress/"));
+    assert.equal((await db.query("SELECT count(*)::int AS n FROM studio_media WHERE cloud_id=$1", [id])).rows[0].n, 1);
+  }
+});
+
+test("Neon upgrades existing media and checks references in both Cloudinary namespaces", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "arcadepress-media-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await t.test("isolated PostgreSQL destination", async (t) => {
+    const server = await disposablePostgres(t, dir);
+    if (!server) return;
+    const { db } = server;
+    // Recreate the earlier inline constraint, including PostgreSQL's generated name.
+    await db.query(`ALTER TABLE studio_media DROP CONSTRAINT studio_media_cloud_id_path,
+      ADD CHECK (cloud_id = 'apkfire/' || owner_id::text || '/' || site_id || '/' || id)`);
+    const owner = (await db.query("INSERT INTO private.studio_admins(email) VALUES($1) RETURNING id", [roleEmail])).rows[0].id;
+    const siteId = "photos";
+    await db.query("INSERT INTO studio_sites(id, owner_id, payload) VALUES($1,$2,$3)", [siteId, owner, { id: siteId, slug: siteId }]);
+
+    const publicId = (prefix, id) => [prefix, owner, siteId, id].join("/");
+    const imageUrl = (cloudId) => `https://res.cloudinary.com/test/image/upload/v1/${cloudId}.webp`;
+    const addMedia = (id, cloudId) => db.query("INSERT INTO studio_media(id,owner_id,site_id,payload,cloud_id) VALUES($1,$2,$3,$4,$5)",
+      [id, owner, siteId, { id, siteId, url: imageUrl(cloudId) }, cloudId]);
+    const addEntry = (id, cloudId) => db.query("INSERT INTO studio_entries(id,owner_id,site_id,payload) VALUES($1,$2,$3,$4)",
+      [id, owner, siteId, { id, siteId, slug: id, type: "post", status: "draft", blocks: [], coverImage: imageUrl(cloudId) }]);
+    const legacyId = publicId("apkfire", "old");
+    const newId = publicId("ArcadePress", "new");
+    await addMedia("old", legacyId);
+    await assert.rejects(addMedia("new", newId), { code: "23514" });
+
+    const schema = await readFile(join(root, "neon", "schema.sql"), "utf8");
+    await db.query(schema);
+    await db.query(schema);
+    await addMedia("new", newId);
+    await addEntry("legacy", legacyId);
+    await addEntry("current", newId);
+    for (const prefix of ["apkfire", "ArcadePress"]) {
+      await assert.rejects(addEntry("missing", publicId(prefix, "missing")), { code: "23503" });
+      await assert.rejects(addMedia("wrong-site", [prefix, owner, "other-site", "wrong-site"].join("/")), { code: "23514" });
+    }
+    await addMedia("bundled", null);
+    const saved = await db.query("SELECT cloud_id FROM studio_media WHERE id='old'");
+    assert.equal(saved.rows[0].cloud_id, legacyId);
+  });
+});
+
 test("an additive local import preserves online data and is atomic and repeatable", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "apkfire-import-"));
   // after hooks run in registration order, so keep the cluster inside its own subtest.

@@ -7,7 +7,8 @@ import {
   StudioError,
 } from "@/lib/server-config";
 import { idSchema } from "@/lib/validation";
-import { storeImage, verifySite, writerSession } from "@/lib/workspace";
+import { mediaContextSchema, type MediaUploadContext } from "@/lib/media-context";
+import { mediaDestination, storeImage, writerSession } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 const MAX_FILE = 8 * 1024 * 1024;
@@ -29,7 +30,17 @@ export async function POST(request: Request) {
       throw new StudioError(400, "The upload form is invalid.");
     }
     const siteId = idSchema.parse(form.get("siteId"));
-    await verifySite(session, siteId);
+    const rawContext = form.get("context");
+    let context: MediaUploadContext | undefined;
+    if (rawContext !== null) {
+      if (typeof rawContext !== "string" || rawContext.length > 2400)
+        throw new StudioError(400, "Invalid upload location.");
+      let parsed: unknown;
+      try { parsed = JSON.parse(rawContext); }
+      catch { throw new StudioError(400, "Invalid upload location."); }
+      context = mediaContextSchema.parse(parsed);
+    }
+    const destination = await mediaDestination(session, siteId, context);
     const file = form.get("file");
     const alt = form.get("alt") ?? "";
     if (!(file instanceof File) || file.size < 1 || file.size > MAX_FILE)
@@ -79,7 +90,7 @@ export async function POST(request: Request) {
         ?.replace(/[\x00-\x1f\x7f]/g, "")
         .trim()
         .slice(0, 180) || "Image";
-    const state = await storeImage(session, siteId, bytes, basename, alt, request.headers.get("prefer") === "return=changes");
+    const state = await storeImage(session, siteId, bytes, basename, alt, destination, request.headers.get("prefer") === "return=changes");
     return Response.json(state, { headers: privateHeaders, status: 201 });
   } catch (error) {
     return errorResponse(error, "/api/media");
