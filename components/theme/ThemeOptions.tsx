@@ -378,7 +378,12 @@ export function ThemeOptions({
         {choice("width", "Page width", {
           fixed: "Fixed · 1100 px",
           full: "Full width",
-        })}
+          container: "Bootstrap SM · from 576 px",
+          "container-md": "Bootstrap MD · from 768 px",
+          "container-lg": "Bootstrap LG · from 992 px",
+          "container-xl": "Bootstrap XL · from 1200 px",
+          "container-xxl": "Bootstrap XXL · from 1400 px",
+        }, "Bootstrap containers span the full width below the selected breakpoint, then grow in steps up to 1320 px.")}
         <Setting label="App view">
           <Choice
             label="App view"

@@ -98,7 +98,7 @@ export interface AppynOptions {
   twoLineTitles: boolean;
   rounded: boolean;
   borders: boolean;
-  width: "fixed" | "full";
+  width: import("./theme-layout").PageWidth;
   sidebar: "none" | "left" | "right";
   lazyImages: boolean;
   cardDate: "none" | "published" | "updated";

@@ -538,6 +538,37 @@ test(
       }
     });
 
+    await t.test("page widths persist per website and apply to the reader and AMP", async () => {
+      const siteId = first.id;
+      let site = (await (await fetch(url)).json()).sites.find((item) => item.id === siteId);
+      const original = site.theme.appyn;
+      const otherWidth = second.theme.appyn.width;
+      const root = base + "/sites/" + site.slug;
+      const app = snapshot.entries.find((entry) => entry.siteId === siteId && entry.status === "published" && entry.postKind === "app");
+      const save = async (options) => {
+        const response = await write({
+          action: "saveSite", site: { ...site, theme: { ...site.theme, appyn: options } },
+          expectedRevision: site.revision ?? null,
+        });
+        assert.equal(response.status, 200);
+        site = (await response.json()).site;
+      };
+      for (const width of ["fixed", "full", "container", "container-lg", "container-xl", "container-xxl", "container-md"]) {
+        await save({ ...original, amp: true, width });
+        assert.equal(site.theme.appyn.width, width);
+      }
+      const saved = await (await fetch(url)).json();
+      assert.equal(saved.sites.find((item) => item.id === siteId).theme.appyn.width, "container-md");
+      assert.equal(saved.sites.find((item) => item.id === second.id).theme.appyn.width, otherWidth);
+      const home = await (await fetch(root)).text();
+      assert.match(home, /data-page-width="container-md"/);
+      const amp = await (await fetch(root + "/" + app.slug + "/amp")).text();
+      const css = amp.match(/<style amp-custom[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? "";
+      assert.match(css, /@media\s*\(min-width:\s*768px\)\s*\{[^}]*--arc-content-width:\s*720px/);
+      assert.doesNotMatch(css, /@media\s*\(min-width:\s*576px\)\s*\{[^}]*--arc-content-width/);
+      await save(original);
+    });
+
     await t.test("footer edits persist across public pages and stay scoped to one site", async () => {
       const workspace = await (await fetch(url)).json();
       let site = workspace.sites.find((item) => item.id === first.id);

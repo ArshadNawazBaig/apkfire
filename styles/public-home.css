@@ -1,4 +1,5 @@
 .ap-site {
+  container-name: appyn-reader;
   --arc-paper: var(--arc-site-paper);
   --arc-ink: var(--arc-site-ink);
   --arc-panel: #282d3a;

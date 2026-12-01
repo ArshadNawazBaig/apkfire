@@ -12,7 +12,7 @@ import {
 import { getAppynOptions } from "@/lib/theme-defaults";
 import { themeSectionEnabled } from "@/lib/theme-sections";
 import { themeFontFamily } from "@/lib/theme-font";
-import { themeContentWidth, themePageGutter } from "@/lib/theme-layout";
+import { themeContainerCss, themeContentWidth, themePageGutter } from "@/lib/theme-layout";
 import type { AppynOptions, Site } from "@/lib/types";
 import {
   DirectoryLink,
@@ -335,6 +335,7 @@ export function SiteFrame({
   }
   const defaultDark = site.theme.background.toLowerCase() === "#1d222d",
     defaultInk = site.theme.foreground.toLowerCase() === "#d8d2d2";
+  const containerCss = themeContainerCss(o.width, "reader");
   const style = {
     "--arc-accent": site.theme.accent,
     "--arc-site-paper": site.theme.background,
@@ -372,11 +373,13 @@ export function SiteFrame({
       id="ap-page-top"
       className={`arc-theme ap-site${overflowMenu === null ? " ap-nav-pending" : overflowMenu ? " ap-overflow-menu" : ""}${o.referenceCatalog ? " ap-reference" : ""}${compact ? " arc-compact" : ""}${o.rounded ? " ap-round" : ""}${o.borders ? "" : " ap-borderless"}${o.twoLineTitles ? " ap-two-titles" : ""}${o.mobileMenu ? " ap-has-bottom" : ""}`}
       data-mode={mode}
+      data-page-width={o.width}
       data-appearance={o.colorMode}
       suppressHydrationWarning
       dir={rtl ? "rtl" : "ltr"}
       style={style}
     >
+      {containerCss && <style>{containerCss}</style>}
       {!compact && (o.allowModeSwitch || o.colorMode === "system") && (
         <ReaderAppearanceScript storageKey={o.allowModeSwitch ? storageKey : undefined} />
       )}

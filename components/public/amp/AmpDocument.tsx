@@ -15,7 +15,7 @@ import {
   themeSectionNames,
 } from "@/lib/theme-sections";
 import { themeFontFamily } from "@/lib/theme-font";
-import { themeContentWidth, themePageGutter } from "@/lib/theme-layout";
+import { themeContainerCss, themeContentWidth, themePageGutter } from "@/lib/theme-layout";
 import { neonConfigured } from "@/lib/server-config";
 import { canonicalFor, schemaGraph } from "../PublicMetadata";
 import { withCategory } from "@/lib/categories";
@@ -374,11 +374,12 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
     hex(site.theme.background, "#1d222d") +
     ";--ink:" +
     hex(site.theme.foreground, "#d8d2d2");
-  const readerInset = isApp
-    ? `max(${themePageGutter}, calc((100% - ${themeContentWidth(options.width)}) / 2 + ${themePageGutter}))`
+  const containerCss = themeContainerCss(options.width, "amp");
+  const readerInset = isApp || containerCss
+    ? `max(${themePageGutter}, calc((100% - var(--arc-content-width)) / 2 + ${themePageGutter}))`
     : "max(18px,calc((100% - 720px)/2))";
   const palette =
-    `:root{--reader-inset:${readerInset};--accent:` +
+    `:root{--arc-content-width:${themeContentWidth(options.width)};--reader-inset:${readerInset};--accent:` +
     hex(site.theme.accent, "#1bbc9b") +
     ";--body-font:" +
     themeFontFamily(site.theme.bodyFont) +
@@ -437,7 +438,7 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
         <noscript>
           {h("style", { "amp-boilerplate": "" }, noScriptBoilerplate)}
         </noscript>
-        {h("style", { "amp-custom": "" }, ampFontFace(site.theme.bodyFont) + palette + css)}
+        {h("style", { "amp-custom": "" }, ampFontFace(site.theme.bodyFont) + palette + containerCss + css)}
       </head>
       <body>
         {trackingId &&

@@ -6,6 +6,7 @@ import { getAppynOptions, gridColumns } from "./theme-defaults";
 import { maxPostWidgetItems, postWidgetKinds } from "./post-sidebar";
 import { footerColumnKinds } from "./footer";
 import { themeSectionKeys } from "./theme-sections";
+import { pageWidthChoices } from "./theme-layout";
 import {
   categoryKey,
   categoryName,
@@ -162,7 +163,7 @@ const appyn = z.object({
   twoLineTitles: flag,
   rounded: flag,
   borders: flag,
-  width: z.enum(["fixed", "full"]),
+  width: z.enum(pageWidthChoices),
   sidebar: side,
   lazyImages: flag,
   cardDate: z.enum(["none", "published", "updated"]),
