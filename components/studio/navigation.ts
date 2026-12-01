@@ -7,6 +7,7 @@ import {
   Palette,
   ScanSearch,
   Settings2,
+  Users,
 } from "lucide-react";
 
 export const navGroups = [
@@ -15,6 +16,7 @@ export const navGroups = [
     links: [
       { key: "overview", label: "Overview", Icon: LayoutDashboard },
       { key: "sites", label: "Websites", Icon: Globe2 },
+      { key: "users", label: "User access", Icon: Users },
     ],
   },
   {

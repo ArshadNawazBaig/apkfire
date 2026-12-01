@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { access, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -113,6 +113,98 @@ test("a local Google admin with missing credentials stays signed out", async (t)
   assert.equal(login.status, 303);
   assert.equal(login.headers.get("location"), base + "/auth/problem?reason=credentials");
   assert.equal((await fetch(base + "/api/domains")).status, 401);
+});
+
+test("super admins manage sign-in access while each administrator keeps a separate workspace", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "arcadepress-user-access-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await t.test("email approval, revocation and restoration with restricted runtime credentials", async (t) => {
+    const server = await disposablePostgres(t, dir);
+    if (!server) return;
+    const { db, url } = server;
+    const password = randomBytes(24).toString("hex");
+    await db.query(`CREATE ROLE arcadepress_app LOGIN PASSWORD '${password}'`);
+    await db.query(await readFile(join(project, "neon/runtime.sql"), "utf8"));
+    const privileges = await db.query(`SELECT
+      has_table_privilege('arcadepress_app', 'private.studio_admins', 'INSERT') AS can_add,
+      has_column_privilege('arcadepress_app', 'private.studio_admins', 'enabled', 'UPDATE') AS can_enable,
+      has_column_privilege('arcadepress_app', 'private.studio_admins', 'is_super_admin', 'UPDATE') AS can_promote`);
+    assert.deepEqual(privileges.rows[0], { can_add: false, can_enable: false, can_promote: false });
+    const runtime = new URL(url);
+    runtime.username = "arcadepress_app";
+    runtime.password = password;
+    const { base } = await testServer(t, { DATABASE_URL: runtime.href });
+    const manager = "owner@example.test";
+    const member = "writer@gmail.com";
+    const { rows: [owner] } = await db.query(
+      "INSERT INTO private.studio_admins(email,name) VALUES($1,'Test owner') RETURNING id", [manager],
+    );
+    const promote = () => spawnSync(process.execPath, [join(project, "scripts/setup-neon.mjs"), "--super-admin", manager], {
+      env: { DATABASE_URL_UNPOOLED: url }, encoding: "utf8", timeout: 10000,
+    });
+    assert.equal(promote().status, 1, "the owner must first verify their Google identity");
+    await db.query("UPDATE private.studio_admins SET google_sub='fixture-owner' WHERE id=$1", [owner.id]);
+    const promotion = promote();
+    assert.equal(promotion.status, 0, promotion.stderr);
+    async function session(ownerId) {
+      const token = randomBytes(32).toString("base64url");
+      await db.query("INSERT INTO private.studio_sessions VALUES($1,$2,now()+interval '1 hour')",
+        [createHash("sha256").update(token).digest("hex"), ownerId]);
+      return "arcadepress-session=" + token;
+    }
+    const ownerCookie = await session(owner.id);
+    const users = (cookie = "") => fetch(base + "/api/admin-users", { headers: { Cookie: cookie } });
+    const change = (cookie, action, email, origin = base) => fetch(base + "/api/admin-users", {
+      method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ action, email }),
+    });
+    const workspace = async (cookie) => (await fetch(base + "/api/workspace", { headers: { Cookie: cookie } })).json();
+
+    assert.equal((await users()).status, 401);
+    assert.equal((await change("", "approve", member)).status, 401);
+    assert.equal((await change(ownerCookie, "approve", member, "https://other.example")).status, 403);
+    assert.equal((await change(ownerCookie, "approve", "invalid")).status, 400);
+    const initial = await users(ownerCookie);
+    assert.equal(initial.status, 200);
+    assert.match(initial.headers.get("cache-control"), /no-store/);
+    assert.deepEqual((await initial.json()).users, [{ email: manager, name: "Test owner", enabled: true, isSuperAdmin: true }]);
+    assert.equal((await workspace(ownerCookie)).user.isSuperAdmin, true);
+
+    for (const response of await Promise.all([
+      change(ownerCookie, "approve", "  " + member.toUpperCase() + "  "),
+      change(ownerCookie, "approve", member),
+    ])) assert.equal(response.status, 200);
+    const approved = (await (await users(ownerCookie)).json()).users.filter((user) => user.email === member);
+    assert.deepEqual(approved, [{ email: member, name: "", enabled: true, isSuperAdmin: false }]);
+    const { rows: [writer] } = await db.query(
+      "UPDATE private.studio_admins SET google_sub='fixture-writer' WHERE email=$1 RETURNING id", [member],
+    );
+    const writerCookie = await session(writer.id);
+    assert.equal((await users(writerCookie)).status, 403);
+    assert.equal((await change(writerCookie, "disable", manager)).status, 403);
+    assert.equal((await change(ownerCookie, "disable", manager)).status, 403);
+
+    const addSite = (id, ownerId) => db.query("INSERT INTO studio_sites(id,owner_id,payload) VALUES($1,$2,$3)",
+      [id, ownerId, { id, slug: id, name: id, theme: {} }]);
+    await addSite("owner-site", owner.id);
+    const fresh = await workspace(writerCookie);
+    assert.ok(!fresh.user.isSuperAdmin);
+    assert.deepEqual(fresh.sites, []);
+    await addSite("writer-site", writer.id);
+    assert.deepEqual((await workspace(ownerCookie)).sites.map((site) => site.id), ["owner-site"]);
+    assert.deepEqual((await workspace(writerCookie)).sites.map((site) => site.id), ["writer-site"]);
+
+    assert.equal((await change(ownerCookie, "disable", member)).status, 200);
+    const duplicate = await change(ownerCookie, "approve", member);
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).users.find((user) => user.email === member).enabled, false);
+    assert.equal((await workspace(writerCookie)).user, null);
+    assert.equal((await change(ownerCookie, "enable", member)).status, 200);
+    assert.equal((await workspace(writerCookie)).user, null);
+    const restored = await workspace(await session(writer.id));
+    assert.equal(restored.user.email, member);
+    assert.deepEqual(restored.sites.map((site) => site.id), ["writer-site"]);
+  });
 });
 
 test("connected media deletion is site-scoped and retries Cloudinary before removing the record", async (t) => {

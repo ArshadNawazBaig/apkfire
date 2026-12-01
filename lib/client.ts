@@ -1,4 +1,4 @@
-import type { Entry, Site, Workspace } from "./types";
+import type { AdminAccessUser, Entry, Site, Workspace } from "./types";
 import type { MediaUploadContext } from "./media-context";
 import type { WorkspaceChange } from "./workspace-changes";
 
@@ -31,6 +31,20 @@ function change<T extends WorkspaceChange = WorkspaceChange>(body: Record<string
 
 export function loadWorkspace() {
   return workspaceRequest<Workspace>("/api/workspace");
+}
+
+export function loadAdminUsers(signal: AbortSignal) {
+  return workspaceRequest<{ users: AdminAccessUser[] }>("/api/admin-users", { signal });
+}
+
+export type AccessAction = "approve" | "disable" | "enable";
+
+export function updateAdminAccess(action: AccessAction, email: string) {
+  return workspaceRequest<{ users: AdminAccessUser[] }>("/api/admin-users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, email }),
+  });
 }
 
 export function saveSite(site: Site, expectedRevision?: string | null, seedDemo?: true) {

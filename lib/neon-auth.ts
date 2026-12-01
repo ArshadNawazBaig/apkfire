@@ -5,7 +5,8 @@ import { neonPool } from "./neon";
 
 export async function readSession(hash: string): Promise<AdminUser | null> {
   const { rows } = await neonPool().query<AdminUser>(
-    `select a.id, a.email, coalesce(nullif(a.name, ''), a.email) as name
+    `select a.id, a.email, coalesce(nullif(a.name, ''), a.email) as name,
+            (a.is_super_admin and nullif(a.google_sub, '') is not null) as "isSuperAdmin"
        from private.studio_sessions s
        join private.studio_admins a on a.id = s.owner_id
       where s.token_hash = $1 and s.expires_at > now() and a.enabled`,

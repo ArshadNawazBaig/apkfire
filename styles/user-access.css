@@ -1,0 +1,84 @@
+.access-standalone {
+  max-width: 864px;
+}
+.access-standalone > button {
+  margin-bottom: 20px;
+}
+.access-standalone :is(h1, h2, p) {
+  margin: 0;
+}
+.access-panels {
+  display: grid;
+  gap: 16px;
+  max-width: 800px;
+  overflow-wrap: anywhere;
+}
+.access-panels .access-form {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: end;
+  gap: 12px;
+}
+.access-form label {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.access-form .btn {
+  min-height: 38px;
+}
+.access-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.access-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 14px 20px;
+}
+.access-list li + li,
+.access-hint {
+  border-top: 1px solid var(--studio-line);
+}
+.access-identity {
+  flex: 1 1 210px;
+  min-width: 0;
+  font-size: 14px;
+}
+.access-identity small {
+  display: block;
+  margin-top: 3px;
+  color: var(--studio-muted);
+}
+.access-owner,
+.access-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: #f1f2f4;
+  color: #555966;
+  font-size: 12px;
+  font-weight: 650;
+}
+.access-owner {
+  background: #fff0e7;
+  color: #99441d;
+}
+.access-state[data-enabled="true"] {
+  background: #e8f5ee;
+  color: #24764b;
+}
+.access-hint,
+.access-list-state {
+  padding: 14px 20px;
+  color: var(--studio-muted);
+  font-size: 13px;
+}
+.access-notice {
+  color: #24764b;
+  font-size: 14px;
+}

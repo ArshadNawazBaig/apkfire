@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, FileText, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, FileText, Plus, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { mergeWorkspaceChange, type WorkspaceChange } from "@/lib/workspace-changes";
 import * as api from "@/lib/client";
@@ -22,6 +22,9 @@ const ContentEditor = dynamic(() => import("@/components/content/ContentEditor")
 const ThemeEditor = dynamic(() => import("@/components/theme/ThemeEditor").then(m => m.ThemeEditor), {
   loading: () => <p role="status">Loading theme editor…</p>,
 });
+const UserAccess = dynamic(() => import("./UserAccess").then(m => m.UserAccess), {
+  loading: () => <p role="status">Loading user access…</p>,
+});
 
 function routeHash(route: Route) {
   const params = new URLSearchParams({ view: route.view });
@@ -38,11 +41,13 @@ function CredentialsGate({
   error,
   retry,
   add,
+  manageAccess,
 }: {
   workspace: Workspace | null;
   error: string;
   retry: () => void;
   add: () => void;
+  manageAccess?: () => void;
 }) {
   return (
     <main className="gate-screen">
@@ -72,10 +77,15 @@ function CredentialsGate({
               Set up a website to start writing posts and customizing your
               theme.
             </p>
-            <button className="btn primary" onClick={add}>
-              <Plus size={16} />
-              Add website
-            </button>
+            <div className="gate-actions">
+              <button className="btn primary" onClick={add}>
+                <Plus size={16} />
+                Add website
+              </button>
+              {manageAccess && (
+                <button className="btn secondary" onClick={manageAccess}>User access</button>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -135,6 +145,7 @@ export function Studio({
     [newSite, setNewSite] = useState(false),
     [toast, setToast] = useState("");
   const currentRoute = useRef(route);
+  const canManageUsers = workspace?.mode === "connected" && workspace.user?.isSuperAdmin === true;
   const applyChange = useCallback((change: WorkspaceChange) => {
     setWorkspace((current) => current ? mergeWorkspaceChange(current, change) : current);
   }, []);
@@ -214,11 +225,15 @@ export function Studio({
   useEffect(() => {
     if (!workspace || needsSignIn(workspace)) return;
     const firstSite = workspace.sites[0];
+    if (route.view === "users" && !canManageUsers) {
+      changeRoute({ view: "overview", site: firstSite?.id }, true);
+      return;
+    }
     const missingSelection = route.view === "sites" && !route.site && firstSite;
     const removedSelection = route.site && !workspace.sites.some((item) => item.id === route.site);
     if (missingSelection || removedSelection)
       changeRoute({ view: "sites", site: firstSite?.id }, true);
-  }, [workspace, route.view, route.site, changeRoute]);
+  }, [workspace, route.view, route.site, canManageUsers, changeRoute]);
   const go: Go = (view, opts = {}) => {
     const next = { view, site: opts.site || site?.id, ...opts };
     if (routeHash(next) === routeHash(currentRoute.current)) return;
@@ -281,6 +296,16 @@ export function Studio({
         </div>
       </main>
     );
+  if (!site && !problem && canManageUsers && route.view === "users") {
+    return (
+      <main className="studio-main access-standalone">
+        <button className="btn secondary" onClick={() => go("overview")}>
+          <ArrowLeft size={16} aria-hidden /> Back to workspace
+        </button>
+        <UserAccess />
+      </main>
+    );
+  }
   if (
     !workspace ||
     !site ||
@@ -294,6 +319,7 @@ export function Studio({
           error={problem}
           retry={refresh}
           add={openAdd}
+          manageAccess={canManageUsers ? () => go("users") : undefined}
         />
         {siteModal}
         {status}
@@ -359,6 +385,7 @@ export function Studio({
   }
   function renderView() {
     const view = route.view;
+    if (view === "users") return canManageUsers ? <UserAccess /> : null;
     if (view === "overview")
       return (
         <Overview site={activeSite} entries={entries} media={media} go={go} />

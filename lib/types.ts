@@ -315,13 +315,20 @@ export interface MediaAsset {
   uploadContext?: import("./media-context").MediaUploadContext;
 }
 
+export interface AdminAccessUser {
+  email: string;
+  name: string;
+  enabled: boolean;
+  isSuperAdmin: boolean;
+}
+
 export interface Workspace {
   sites: Site[];
   entries: Entry[];
   media: MediaAsset[];
   mode: "local" | "connected";
   googleSignIn?: boolean;
-  user: { name: string; email: string } | null;
+  user: { name: string; email: string; isSuperAdmin?: boolean } | null;
 }
 
 export interface UploadReceipt extends Workspace {

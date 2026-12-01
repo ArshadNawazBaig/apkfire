@@ -88,6 +88,12 @@ For production, use a dedicated database and a separate runtime login. In the Ne
 
 To move existing local websites, preview the import with `npm run db:import-local -- --owner you@example.com`. After checking the preview and configuring the destination, add `--apply` to copy them into an empty Neon workspace. Existing deployments on Supabase have a separate import that preserves owner IDs and Google identities. [Workspace migration instructions](neon/migration/README.md)
 
+### Manage approved accounts in the studio
+
+After the intended super admin has signed in with Google once, run `npm run db:setup -- --super-admin you@example.com` with the schema owner's connection. Apply the current schema and runtime grants before running this command. It promotes the existing account and keeps its websites and Google identity in place.
+
+Open **Workspace → User access** to approve a Google email or disable and restore its access. Each approved account manages its own websites in a separate workspace. Disabling access signs that user out and preserves their content. Restoring access lets them sign in again. The database operator assigns super admin privileges.
+
 ## Connect Cloudinary
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `.env.local` and restart the application. These credentials stay on the server. Connected uploads use signed Cloudinary requests. The database stores image metadata and the Cloudinary public ID, while Cloudinary stores the image itself. In local mode, image uploads always go to SQLite.

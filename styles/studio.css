@@ -1472,6 +1472,11 @@
 .gate-card .studio-brand {
   margin-bottom: 32px;
 }
+.gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .gate-card p {
   margin-bottom: 22px;
 }

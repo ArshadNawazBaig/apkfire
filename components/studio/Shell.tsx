@@ -53,6 +53,11 @@ export function Shell({
   );
   const name = workspace.user?.name || "Local editor";
   const googleSignIn = workspace.googleSignIn || workspace.mode === "connected";
+  const isSuperAdmin = workspace.mode === "connected" && workspace.user?.isSuperAdmin === true;
+  const groups = navGroups.map((group) => ({
+    ...group,
+    links: group.links.filter((link) => link.key !== "users" || isSuperAdmin),
+  }));
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
@@ -116,7 +121,7 @@ export function Shell({
           }}
         />
         <nav className="studio-nav">
-          {navGroups.map((group) => (
+          {groups.map((group) => (
             <section key={group.label}>
               <h2>{group.label}</h2>
               {group.links.map(({ key, label, Icon }) => (
@@ -150,7 +155,7 @@ export function Shell({
             </span>
             <span>
               <strong>{name}</strong>
-              <small>Administrator</small>
+              <small>{isSuperAdmin ? "Super admin" : "Administrator"}</small>
             </span>
             <ChevronsUpDown size={15} />
           </button>
@@ -236,7 +241,7 @@ export function Shell({
             />
           </div>
           <div className="search-results">
-            {navGroups
+            {groups
               .flatMap((g) => [...g.links])
               .filter((v) =>
                 v.label.toLowerCase().includes(search.toLowerCase()),
@@ -268,7 +273,7 @@ export function Shell({
               </button>
             ))}
             {!searchResults.length &&
-              !navGroups.some((g) =>
+              !groups.some((g) =>
                 g.links.some((v) =>
                   v.label.toLowerCase().includes(search.toLowerCase()),
                 ),

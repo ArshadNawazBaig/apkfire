@@ -11,7 +11,9 @@ begin
     select 1 from pg_roles r where (r.rolsuper or r.rolcreaterole or r.rolcreatedb or r.rolbypassrls)
       and pg_has_role('arcadepress_app', r.oid, 'MEMBER')
   ) or has_database_privilege('arcadepress_app', current_database(), 'CREATE')
-    or has_table_privilege('arcadepress_app', 'private.studio_admins', 'INSERT') then
+    or has_table_privilege('arcadepress_app', 'private.studio_admins', 'INSERT,DELETE')
+    or has_column_privilege('arcadepress_app', 'private.studio_admins', 'enabled', 'UPDATE')
+    or has_column_privilege('arcadepress_app', 'private.studio_admins', 'is_super_admin', 'UPDATE') then
     raise exception 'Use a basic login without administrator, database owner or allowlist management privileges.';
   end if;
 end;
@@ -20,6 +22,7 @@ revoke create on schema public from public;
 grant usage on schema public, private to arcadepress_app;
 grant select on private.studio_admins to arcadepress_app;
 grant update (google_sub, name) on private.studio_admins to arcadepress_app;
+grant execute on function private.studio_admin_access(text,text,text) to arcadepress_app;
 grant select, insert, delete on private.studio_sessions to arcadepress_app;
 grant select, insert, delete on public.studio_sites, public.studio_entries,
   public.studio_media, public.studio_domains to arcadepress_app;

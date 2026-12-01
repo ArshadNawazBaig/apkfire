@@ -41,7 +41,7 @@ async function readConnected(user: Owner | null): Promise<Workspace> {
     media: [],
     mode: "connected",
     googleSignIn: true,
-    user: user ? { name: user.name, email: user.email } : null,
+    user: user ? { name: user.name, email: user.email, isSuperAdmin: user.isSuperAdmin } : null,
   };
   if (!user) return state;
   // One statement gives the editor a consistent snapshot of its owner's workspace.

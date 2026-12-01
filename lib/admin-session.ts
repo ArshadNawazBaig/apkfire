@@ -9,6 +9,7 @@ export interface AdminUser {
   id: string;
   email: string;
   name: string;
+  isSuperAdmin?: boolean;
 }
 
 const sessionLifetime = 7 * 24 * 60 * 60;
@@ -25,8 +26,12 @@ function cookieHash(value: string | undefined) {
   return value && /^[a-zA-Z0-9_-]{43}$/.test(value) ? tokenHash(value) : null;
 }
 
+export async function getAdminSessionHash() {
+  return cookieHash((await cookies()).get(authCookie("session").name)?.value);
+}
+
 export async function getAdminUser(): Promise<AdminUser | null> {
-  const hash = cookieHash((await cookies()).get(authCookie("session").name)?.value);
+  const hash = await getAdminSessionHash();
   return hash ? (await sessionStore()).readSession(hash) : null;
 }
 

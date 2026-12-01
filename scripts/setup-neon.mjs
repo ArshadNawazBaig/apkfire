@@ -28,6 +28,21 @@ async function setup() {
   });
   await client.connect();
   try {
+    const promote = process.argv.indexOf("--super-admin");
+    if (promote !== -1) {
+      const email = process.argv[promote + 1]?.trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new SetupError("Pass the email of an approved Google account after --super-admin.");
+      const { rowCount } = await client.query(
+        `UPDATE private.studio_admins SET is_super_admin = true
+         WHERE email = $1 AND enabled AND nullif(google_sub, '') IS NOT NULL`,
+        [email],
+      );
+      if (rowCount !== 1)
+        throw new SetupError("The account must be approved, enabled and signed in with Google at least once.");
+      console.log("Super admin access is enabled for the selected account.");
+      return;
+    }
     const schemas = ["auth", "schema", "catalog", "feedback"];
     if (process.argv.includes("--grant-runtime")) schemas.push("runtime");
     for (const name of schemas) {
