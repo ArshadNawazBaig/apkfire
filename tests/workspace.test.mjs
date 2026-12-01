@@ -12,8 +12,8 @@ import sharp from "sharp";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 
-// Run the built application with disposable SQLite state and no provider credentials.
-async function testServer(t) {
+// Run the built application in an isolated workspace and environment.
+async function testServer(t, env = {}) {
   const dir = await mkdtemp(join(tmpdir(), "arcadepress-test-"));
   let server;
   t.after(async () => {
@@ -59,6 +59,7 @@ async function testServer(t) {
         NODE_ENV: "production",
         NEXT_TELEMETRY_DISABLED: "1",
         APP_ORIGIN: base,
+        ...env,
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -81,6 +82,20 @@ async function testServer(t) {
   }
   throw new Error("The disposable studio did not start. " + output);
 }
+
+test("Google sign-in shows setup guidance when the OAuth client is missing", async (t) => {
+  const base = await testServer(t, { DATABASE_URL: "postgresql://localhost:1/unused" });
+  for (const path of ["/auth/google", "/auth/callback"]) {
+    const response = await fetch(base + path, { redirect: "manual" });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), base + "/auth/problem?reason=credentials");
+    assert.equal(response.headers.get("set-cookie"), null);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
+  const response = await fetch(base + "/auth/problem?reason=credentials");
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Google sign-in needs setup/);
+});
 
 test(
   "workspace API protects revisions and returns scoped change receipts",

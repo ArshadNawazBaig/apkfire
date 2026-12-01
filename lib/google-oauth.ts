@@ -7,7 +7,6 @@ import {
 } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { StudioError } from "./server-config";
 
 const flowLifetime = 600;
 const googleKeys = createRemoteJWKSet(
@@ -17,13 +16,7 @@ const googleKeys = createRemoteJWKSet(
 function googleConfig() {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) {
-    throw new StudioError(
-      503,
-      "Configure the Google OAuth web client ID and secret to enable sign-in.",
-    );
-  }
-  return { clientId, clientSecret };
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 // Host-prefixed cookies prevent sibling domains from setting credentials for the CMS.
@@ -47,7 +40,9 @@ function flowProof(
 }
 
 export async function googleLoginUrl(origin: string) {
-  const { clientId, clientSecret } = googleConfig();
+  const config = googleConfig();
+  if (!config) return null;
+  const { clientId, clientSecret } = config;
   const verifier = randomBytes(32).toString("base64url");
   const flow = Date.now() + "." + verifier;
   const cookie = authCookie("oauth");
@@ -79,8 +74,10 @@ export type GoogleIdentity = {
 export async function googleCallback(
   origin: string,
   params: URLSearchParams,
-): Promise<GoogleIdentity | "expired" | "cancelled" | "denied" | "setup"> {
-  const { clientId, clientSecret } = googleConfig();
+): Promise<GoogleIdentity | "expired" | "cancelled" | "denied" | "setup" | "credentials"> {
+  const config = googleConfig();
+  if (!config) return "credentials";
+  const { clientId, clientSecret } = config;
   const cookie = authCookie("oauth");
   const jar = await cookies();
   const flow = jar.get(cookie.name)?.value ?? "";
