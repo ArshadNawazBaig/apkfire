@@ -181,8 +181,6 @@ export interface AppScreenshot {
   alt: string;
 }
 export interface AppVersion {
-  shareTitle?: string;
-  shareDescription?: string;
   size?: string;
   android?: string;
   version: string;
@@ -282,8 +280,6 @@ export interface Block {
   news?: string;
   videoUrl?: string;
   downloads?: AppLink[];
-  downloadShareTitle?: string;
-  downloadShareDescription?: string;
   downloadContent?: Block[];
   screenshots?: AppScreenshot[];
   versions?: AppVersion[];
@@ -292,8 +288,6 @@ export interface Block {
 export interface Seo {
   title: string;
   description: string;
-  shareTitle?: string;
-  shareDescription?: string;
   canonical: string;
   noindex: boolean;
 }

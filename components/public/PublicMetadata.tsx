@@ -45,11 +45,11 @@ export function canonicalFor(site: Site, entry?: { slug: string; seo?: { canonic
   return publicUrl(site, entry ? entryPath(site, entry) : sitePath(site));
 }
 
-export function entryShareText(site: Site, entry: Entry) {
+export function entryMetadataText(site: Site, entry: Entry) {
   const firstParagraph = entry.blocks.find((block) => block.type === "paragraph" && block.text.trim());
   return {
-    title: entry.seo.shareTitle?.trim() || entry.seo.title.trim() || `${entry.title} · ${site.name}`,
-    description: entry.seo.shareDescription?.trim() || entry.seo.description.trim() ||
+    title: entry.seo.title.trim() || `${entry.title} · ${site.name}`,
+    description: entry.seo.description.trim() ||
       entry.excerpt.trim() || (firstParagraph && plainInlineText(firstParagraph).trim().slice(0, 300)) ||
       site.description.trim() || `Read ${entry.title} on ${site.name}.`,
   };
@@ -60,20 +60,15 @@ export function siteMetadata(
   entry?: Entry,
   siteImage?: string,
 ): Metadata {
-  const title = entry
-    ? entry.seo.title || `${entry.title} · ${site.name}`
-    : site.name;
-  const description =
-    entry?.seo.description || entry?.excerpt || site.description;
-  const share = entry ? entryShareText(site, entry) : { title, description };
+  const text = entry ? entryMetadataText(site, entry) : { title: site.name, description: site.description };
   const url = canonicalFor(site, entry);
   const options = getAppfireOptions(site.theme);
   const image = entry?.coverImage || siteImage || options.covers[0];
   const images = image ? [publicUrl(site, image)] : [];
   const article = entry?.type === "post";
   return {
-    title: { absolute: title },
-    description,
+    title: { absolute: text.title },
+    description: text.description,
     alternates: { canonical: url },
     ...(options.favicon ? { icons: { icon: publicUrl(site, options.favicon) } } : {}),
     verification: {
@@ -92,7 +87,7 @@ export function siteMetadata(
       },
     },
     openGraph: {
-      ...share,
+      ...text,
       url,
       siteName: site.name,
       images,
@@ -107,7 +102,7 @@ export function siteMetadata(
     },
     twitter: {
       card: images.length ? "summary_large_image" : "summary",
-      ...share,
+      ...text,
       images,
     },
   };
@@ -117,24 +112,16 @@ type Collection = { url: string; name: string };
 
 export function gameSubpageMetadata(site: Site, entry: Entry, release?: { history: AppVersion; url: string }): Metadata {
   const base = siteMetadata(site, entry);
-  const parent = entryShareText(site, entry);
-  const game = entry.blocks.find((block) => block.type === "game");
   const title = release ? `${entry.title} · ${release.history.version}` : `Download links · ${entry.title}`;
   const url = release?.url ?? publicUrl(site, entryPath(site, entry) + "/download");
-  const share = release ? {
-    title: release.history.shareTitle?.trim() || `${parent.title} · ${release.history.version}`,
-    description: release.history.shareDescription?.trim() || parent.description,
-  } : {
-    title: game?.downloadShareTitle?.trim() || `Download links · ${parent.title}`,
-    description: game?.downloadShareDescription?.trim() || parent.description,
-  };
+  const shareTitle = entry.seo.title.trim() || title;
   return {
     ...base,
     title,
     alternates: release ? { canonical: url } : base.alternates,
     robots: { index: !!release && !entry.seo.noindex && !getAppfireOptions(site.theme).noindexVersions, follow: true },
-    openGraph: { ...base.openGraph, ...share, url },
-    twitter: { ...base.twitter, ...share },
+    openGraph: { ...base.openGraph, title: shareTitle, url },
+    twitter: { ...base.twitter, title: shareTitle },
   };
 }
 

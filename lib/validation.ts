@@ -109,8 +109,6 @@ export const entrySchema = z.object({
   seo: z.object({
     title: z.string().max(300),
     description: z.string().max(1500),
-    shareTitle: z.string().trim().max(250).optional(),
-    shareDescription: z.string().trim().max(700).optional(),
     canonical: z
       .string()
       .max(2048)

@@ -356,8 +356,6 @@ export function planCatalog(
               game.websiteRedirectDelay = prior.websiteRedirectDelay;
             if (prior.downloadContent !== undefined)
               game.downloadContent = prior.downloadContent;
-            game.downloadShareTitle = prior.downloadShareTitle;
-            game.downloadShareDescription = prior.downloadShareDescription;
           }
           if (key === "screenshots") game.screenshots = prior.screenshots;
           if (key === "video") game.videoUrl = prior.videoUrl;

@@ -17,7 +17,7 @@ import {
 import { themeFontFamily } from "@/lib/theme-font";
 import { themeContainerCss, themeContentWidth, themePageGutter } from "@/lib/theme-layout";
 import { neonConfigured } from "@/lib/server-config";
-import { canonicalFor, entryShareText, publicUrl, schemaGraph } from "../PublicMetadata";
+import { canonicalFor, entryMetadataText, publicUrl, schemaGraph } from "../PublicMetadata";
 import { withCategory } from "@/lib/categories";
 import { entryPath, sitePath, type EntrySummary } from "../paths";
 import {
@@ -362,7 +362,7 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
   const entries = stored.map((item) => withCategory(site.theme.appfire, item));
   const options = getAppfireOptions(site.theme);
   const canonical = canonicalFor(site, entry);
-  const share = entryShareText(site, entry);
+  const share = entryMetadataText(site, entry);
   const shareImage = entry.coverImage || options.covers[0];
   const isApp = entry.type === "post" && entryKind(entry) === "app";
   const search = !isApp && themeSectionEnabled(options, "search") && (
@@ -420,7 +420,7 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
             "custom-element": "amp-analytics",
             src: "https://cdn.ampproject.org/v0/amp-analytics-0.1.js",
           })}
-        <title>{entry.seo.title || entry.title}</title>
+        <title>{share.title}</title>
         <link rel="canonical" href={canonical} />
         <meta property="og:url" content={canonical} />
         <meta property="og:type" content={entry.type === "post" ? "article" : "website"} />
@@ -439,7 +439,7 @@ function AmpDocument({ site, entry: raw, entries: stored }: Props) {
         />
         <meta
           name="description"
-          content={entry.seo.description || entry.excerpt || site.description}
+          content={share.description}
         />
         {entry.seo.noindex && <meta name="robots" content="noindex,follow" />}
         <script
