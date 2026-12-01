@@ -1,7 +1,7 @@
 import { artworkAliases, withCurrentArtwork } from "./theme-compatibility";
 import "server-only";
 import { headers } from "next/headers";
-import type { PoolClient } from "pg";
+import type { DatabaseQueries } from "./neon";
 import {
   addLocalMedia,
   assertSite,
@@ -137,7 +137,7 @@ export async function mediaDestination(session: WorkspaceSession, siteId: string
 }
 
 async function saveSite(
-  client: PoolClient,
+  client: DatabaseQueries,
   ownerId: string,
   change: Extract<Mutation, { action: "saveSite" }>,
 ) {
@@ -187,7 +187,7 @@ async function saveSite(
 }
 
 async function saveEntry(
-  client: PoolClient,
+  client: DatabaseQueries,
   ownerId: string,
   site: Site,
   change: Extract<Mutation, { action: "saveEntry" }>,
@@ -224,7 +224,7 @@ async function saveEntry(
 }
 
 async function markImageForRemoval(
-  client: PoolClient,
+  client: DatabaseQueries,
   ownerId: string,
   siteId: string,
   id: string,
@@ -453,7 +453,7 @@ export async function storeImage(
   asset.url = await uploadCloudImage(cloudId, bytes, destination.folder);
   // Serialize the insert and recovery probe for this upload. A pool connection
   // can fail after sending COMMIT but before the client receives the result.
-  const lockUpload = (client: PoolClient) =>
+  const lockUpload = (client: DatabaseQueries) =>
     client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
       cloudId,
     ]);

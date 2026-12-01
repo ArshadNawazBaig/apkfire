@@ -9,7 +9,7 @@ import {
 } from "@/components/public/paths";
 import { destinationKey } from "./catalog-shortlinks";
 import { localDatabase } from "./local-store";
-import { neonPool, withTransaction } from "./neon";
+import { neonPool, publicReaderSchema, withTransaction } from "./neon";
 import { httpsAddress } from "./publishing-options";
 import { enrichDemoEntry, originalGuideIds } from "./seed";
 import { checkLocalHost, neonConfigured } from "./server-config";
@@ -51,8 +51,8 @@ export const getPublicSite = cache(
       catalog_revision: string;
       hostname: string | null;
     }>(
-      `select s.payload, s.catalog_revision, d.hostname from public.studio_sites s
-       left join public.studio_domains d on d.site_id=s.id and d.verified_at is not null
+      `select s.payload, s.catalog_revision, d.hostname from ${publicReaderSchema}.studio_sites s
+       left join ${publicReaderSchema}.studio_domains d on d.site_id=s.id and d.verified_at is not null
        where s.slug=$1`,
       [slug]
     );
@@ -69,7 +69,7 @@ export const getPublicSite = cache(
 export const getPublicSites = cache(async (): Promise<Site[]> => {
   if (!neonConfigured()) return localSiteRows();
   const { rows } = await neonPool().query<{ payload: Site }>(
-    "select payload from public.studio_sites order by id"
+    `select payload from ${publicReaderSchema}.studio_sites order by id`
   );
   return rows.map((row) => normalizeSite(row.payload));
 });
@@ -91,7 +91,7 @@ export const getPublishedEntry = cache(
       return row ? enrichDemoEntry(JSON.parse(String(row.value))) : null;
     }
     const { rows } = await neonPool().query<{ payload: Entry }>(
-      "select payload from public.studio_entries where site_id=$1 and slug=$2 and status='published'",
+      `select payload from ${publicReaderSchema}.studio_entries where site_id=$1 and slug=$2 and status='published'`,
       [siteId, slug]
     );
     return rows[0] ? enrichDemoEntry(rows[0].payload) : null;
@@ -150,7 +150,7 @@ const oldSampleGames = cache(async (siteId: string): Promise<Entry[]> => {
   let entries: Entry[];
   if (neonConfigured()) {
     const { rows } = await neonPool().query<{ payload: Entry }>(
-      `select payload from public.studio_entries where site_id=$1 and id = any($2::text[])
+      `select payload from ${publicReaderSchema}.studio_entries where site_id=$1 and id = any($2::text[])
        and status='published' and card->>'createdAt'=card->>'updatedAt'
        and card#>>'{game,version}' is null`,
       [siteId, ids]
@@ -204,7 +204,7 @@ async function readCards(siteId: string): Promise<CatalogCard[]> {
     let after = "";
     for (;;) {
       const { rows } = await db.query<{ card: CatalogCard }>(
-        `select card from public.studio_entries
+        `select card from ${publicReaderSchema}.studio_entries
          where site_id=$1 and status='published' and id>$2
          order by id limit $3`,
         [siteId, after, batchSize]
@@ -297,7 +297,7 @@ export async function getSitemapEntries(
         card->>'category' as category, card->'tags' as tags, card->>'updatedAt' as "updatedAt",
         card->>'canonical' as canonical,
         reader_routes->'versions' as versions
-     from public.studio_entries where site_id=$1 and status='published'
+     from ${publicReaderSchema}.studio_entries where site_id=$1 and status='published'
        and reader_routes->>'noindex' is distinct from 'true' order by id`,
       [siteId]
     );
@@ -318,7 +318,7 @@ export async function publicDestination(siteId: string, key: string) {
   let urls: string[];
   if (neonConfigured()) {
     const { rows } = await neonPool().query<{ url: string }>(
-      `select distinct url from public.studio_entries e
+      `select distinct url from ${publicReaderSchema}.studio_entries e
        cross join lateral jsonb_array_elements_text(reader_routes->'urls') url
        where e.site_id=$1 and e.status='published'`,
       [siteId]

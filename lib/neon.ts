@@ -1,10 +1,28 @@
 import "server-only";
-import { Pool, type PoolClient } from "pg";
+import { Pool, type QueryResultRow } from "pg";
+import { Pool as NeonWebPool } from "@neondatabase/serverless";
 import { neonConfig, StudioError } from "./server-config";
 
-const processState = globalThis as typeof globalThis & { studioPostgres?: Pool };
+// A separately hosted website can query its tenant-scoped views and feedback functions.
+const readerSchema = process.env.NEON_READER_SCHEMA;
+if (readerSchema && !/^[a-z][a-z0-9_]{0,62}$/.test(readerSchema))
+  throw new StudioError(503, "Invalid Neon reader schema.");
+export const publicReaderSchema = readerSchema || "public";
+export const feedbackReaderSchema = readerSchema || "private";
 
-export function neonPool(): Pool {
+export interface DatabaseQueries {
+  query<R extends QueryResultRow = QueryResultRow>(
+    sql: string, values?: unknown[],
+  ): Promise<{ rows: R[]; rowCount: number | null }>;
+}
+
+interface DatabasePool extends DatabaseQueries {
+  connect(): Promise<DatabaseQueries & { release(discard?: boolean): void }>;
+}
+
+const processState = globalThis as typeof globalThis & { studioPostgres?: DatabasePool };
+
+export function neonPool(): DatabasePool {
   if (processState.studioPostgres) return processState.studioPostgres;
   const config = neonConfig();
   if (!config) throw new StudioError(503, "Configure DATABASE_URL to use Neon.");
@@ -12,20 +30,23 @@ export function neonPool(): Pool {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   // Keep TLS certificate and hostname verification active on hosted connections.
   if (!local) url.searchParams.set("sslmode", "verify-full");
-  const pool = new Pool({
+  const options = {
     connectionString: url.href,
     enableChannelBinding: true,
     max: 5,
     idleTimeoutMillis: 15_000,
     connectionTimeoutMillis: 12_000,
     application_name: "arcadepress",
-  });
+  };
+  const pool = process.env.NEON_TRANSPORT === "websocket"
+    ? new NeonWebPool(options)
+    : new Pool(options);
   pool.on("error", () => console.error("An idle ArcadePress database connection closed."));
   processState.studioPostgres = pool;
   return pool;
 }
 
-export async function withTransaction<T>(work: (client: PoolClient) => Promise<T>) {
+export async function withTransaction<T>(work: (client: DatabaseQueries) => Promise<T>) {
   const client = await neonPool().connect();
   let discard = false;
   try {

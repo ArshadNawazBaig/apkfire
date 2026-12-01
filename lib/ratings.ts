@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createHash, randomUUID } from "node:crypto";
 import { StudioError, neonConfigured } from "./server-config";
-import { databaseError, neonPool } from "./neon";
+import { databaseError, feedbackReaderSchema, neonPool } from "./neon";
 import { localFeedbackEntry } from "./local-feedback-entry";
 import { localDatabase } from "./local-store";
 import { entryKind } from "./theme-defaults";
@@ -34,7 +34,7 @@ export async function voteTotals(
     return localTotals(siteId, entryId);
   }
   const { rows } = await neonPool().query<{ totals: VoteTotals }>(
-    "SELECT private.studio_vote_totals($1,$2) AS totals", [siteId, entryId],
+    `SELECT ${feedbackReaderSchema}.studio_vote_totals($1,$2) AS totals`, [siteId, entryId],
   );
   return rows[0].totals;
 }
@@ -62,7 +62,7 @@ export async function vote(
   if (neonConfigured()) {
     try {
       const { rows } = await neonPool().query<{ totals: VoteTotals }>(
-        "SELECT private.studio_vote($1,$2,$3,$4) AS totals",
+        `SELECT ${feedbackReaderSchema}.studio_vote($1,$2,$3,$4) AS totals`,
         [siteId, entryId, key, stars],
       );
       return rows[0].totals;

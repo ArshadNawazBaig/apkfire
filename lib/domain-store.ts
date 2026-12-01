@@ -11,7 +11,7 @@ import type {
 import { normalizeAdditionalRecords, normalizeDomainRedirect } from "./domain-config";
 import { localDatabase } from "./local-store";
 import { neonConfigured, StudioError } from "./server-config";
-import { databaseError, neonPool, withTransaction } from "./neon";
+import { databaseError, neonPool, publicReaderSchema, withTransaction } from "./neon";
 import { verifySite, type WorkspaceSession } from "./workspace";
 
 const columns =
@@ -329,7 +329,7 @@ async function publishedDomain(
   }
   const { rows } = await neonPool()
     .query<PublishedDomain>(
-      `SELECT d.site_id AS "siteId",d.hostname,s.slug FROM studio_domains d JOIN studio_sites s ON s.id=d.site_id
+      `SELECT d.site_id AS "siteId",d.hostname,s.slug FROM ${publicReaderSchema}.studio_domains d JOIN ${publicReaderSchema}.studio_sites s ON s.id=d.site_id
      WHERE d.verified_at IS NOT NULL AND ${hostname === null ? "d.site_id=$1" : "d.hostname=$1"}`,
       [hostname ?? siteId],
     )

@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { localDatabase } from "./local-store";
-import { databaseError, neonPool } from "./neon";
+import { databaseError, feedbackReaderSchema, neonPool, publicReaderSchema } from "./neon";
 import { localFeedbackEntry } from "./local-feedback-entry";
 import { readLimited, StudioError, neonConfigured } from "./server-config";
 import { verifyCaptcha } from "./recaptcha-server";
@@ -83,7 +83,7 @@ export async function publicComments(
       .all(siteId, entryId) as unknown as PublicComment[];
   }
   const { rows } = await neonPool().query(
-    'SELECT id, name, message, created_at FROM private.studio_public_comments($1, $2)',
+    `SELECT id, name, message, created_at FROM ${feedbackReaderSchema}.studio_public_comments($1, $2)`,
     [siteId, entryId],
   );
   return rows.map(({ id, name, message, created_at }) => ({
@@ -150,7 +150,7 @@ export async function addFeedback(
   try {
     if (input.kind === "report") {
       const { rows } = await neonPool().query(
-        "SELECT public.studio_theme_options(payload)#>>'{publishing,recaptchaReports}' AS enabled FROM public.studio_sites WHERE id=$1",
+        `SELECT ${publicReaderSchema}.studio_theme_options(payload)#>>'{publishing,recaptchaReports}' AS enabled FROM ${publicReaderSchema}.studio_sites WHERE id=$1`,
         [input.siteId],
       );
       if (rows[0]?.enabled === "true") {
@@ -159,7 +159,7 @@ export async function addFeedback(
       }
     }
     await neonPool().query(
-      "SELECT private.studio_submit_feedback($1,$2,$3,$4,$5,$6,$7,$8)",
+      `SELECT ${feedbackReaderSchema}.studio_submit_feedback($1,$2,$3,$4,$5,$6,$7,$8)`,
       [input.siteId, input.entryId, input.kind, input.name, input.email || "", input.message, visitor, captchaVerified],
     );
   } catch (error) {
