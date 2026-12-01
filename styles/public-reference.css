@@ -485,16 +485,13 @@
 .ap-reference .ap-directory-home .ap-blog-grid {
   margin-bottom: 40px;
 }
-.ap-reference .ap-directory-blog .ap-directory-layout {
-  padding-inline: 0;
-}
 .ap-reference .ap-directory-blog .ap-directory-content .ap-section {
   border-radius: var(--arc-radius);
   padding: 23px 25px 30px;
   background: var(--arc-panel);
 }
 .ap-reference .ap-blog-archive {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 .ap-reference .ap-blog-archive a {
   padding: 0;
@@ -999,14 +996,6 @@
   .ap-reference .ap-directory-blog .ap-directory-content .ap-section {
     padding-inline: 10px;
     margin-bottom: 0;
-  }
-  .ap-reference .ap-blog-archive img {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
-  }
-  .ap-reference .ap-blog-archive a {
-    gap: 15px;
   }
   .ap-reference .ap-blog-archive h3 {
     font-size: 17px;

@@ -85,12 +85,17 @@
   max-width: var(--arc-content-width);
   margin-inline: auto;
 }
+.ap-header-inner,
+.ap-page-search,
+.ap-directory-layout,
+.appyn-story-layout {
+  padding-inline: var(--arc-page-gutter);
+}
 .ap-header-inner {
   height: var(--arc-nav-height);
   display: flex;
   align-items: center;
   gap: 20px;
-  padding-inline: var(--arc-page-gutter);
 }
 .ap-wordmark {
   font: 800 clamp(23px, 2.4cqw, 32px) / 1 var(--arc-heading);
@@ -272,7 +277,7 @@
   border-radius: var(--arc-pill);
 }
 .ap-page-search {
-  padding: 16px 10px;
+  padding-block: 16px;
 }
 .ap-header-search {
   height: var(--arc-search-row-height);
@@ -556,7 +561,6 @@
   color: var(--arc-accent);
 }
 .ap-directory-layout {
-  padding-inline: var(--arc-page-gutter);
   display: grid;
   gap: 20px;
 }
@@ -825,6 +829,51 @@
 }
 .ap-blog-grid small {
   color: var(--arc-muted);
+}
+.ap-directory-blog > .ap-shell-width {
+  container: blog-shell / inline-size;
+}
+.ap-directory-blog .ap-directory-layout:has(> .ap-sidebar:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ap-directory-blog .ap-sidebar:empty {
+  display: none;
+}
+.ap-blog-archive article {
+  container: blog-card / inline-size;
+  min-inline-size: 0;
+}
+.ap-blog-archive a > div {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ap-blog-archive .ap-blog-meta,
+.ap-blog-archive .ap-blog-meta > span {
+  max-inline-size: 100%;
+  row-gap: 4px;
+}
+@container blog-shell (width < 960px) {
+  .ap-directory-blog .ap-directory-layout:is(.ap-sidebar-left, .ap-sidebar-right) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-directory-blog .ap-directory-layout.ap-sidebar-left > .ap-sidebar {
+    order: 1;
+  }
+}
+@container blog-card (max-width: 420px) {
+  .ap-directory-blog .ap-blog-archive article a {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .ap-directory-blog .ap-blog-archive article img {
+    flex: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
 }
 .ap-no-results {
   text-align: center;
