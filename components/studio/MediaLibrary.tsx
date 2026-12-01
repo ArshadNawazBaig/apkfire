@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Image as ImageIcon, Search, Trash2, Upload } from "lucide-react";
 import type { MediaAsset, Site } from "@/lib/types";
 import { PagedMediaGrid } from "@/components/content/PagedMediaGrid";
@@ -17,6 +17,7 @@ type MediaProps = {
   update: (id: string, alt: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
 };
+type AssetSelection = { asset: MediaAsset; mode: "details" | "delete" };
 
 function UploadDialog({
   onClose,
@@ -128,21 +129,24 @@ function UploadDialog({
   );
 }
 function AssetDialog({
-  asset,
+  selection,
   update,
   remove,
   onClose,
 }: {
-  asset: MediaAsset;
+  selection: AssetSelection;
   update: MediaProps["update"];
   remove: MediaProps["remove"];
   onClose: () => void;
 }) {
+  const { asset, mode } = selection;
+  const descriptionId = useId();
   const [alt, setAlt] = useState(asset.alt),
-    [confirm, setConfirm] = useState(false),
+    [confirm, setConfirm] = useState(mode === "delete"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function perform(del: boolean) {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -150,20 +154,28 @@ function AssetDialog({
       else await update(asset.id, alt);
       onClose();
     } catch (err) {
-      setError((err as Error).message);
+      setError(err instanceof Error ? err.message : "The image change could not be saved.");
       setBusy(false);
+    }
+  }
+  function cancelDelete() {
+    if (mode === "delete") onClose();
+    else {
       setConfirm(false);
+      setError("");
     }
   }
   return (
     <Dialog
       title={confirm ? "Delete image?" : "Image details"}
+      describedBy={confirm ? descriptionId : undefined}
       onClose={onClose}
       dismissible={!busy}
     >
       {confirm ? (
-        <p className="dialog-desc">
-          “{asset.name}” will be removed from this website’s media library.
+        <p id={descriptionId} className="dialog-desc asset-delete-description">
+          Deleting <strong>{asset.name}</strong> permanently removes it from this
+          website’s media library and deletes its Cloudinary upload, if present.
         </p>
       ) : (
         <>
@@ -198,7 +210,8 @@ function AssetDialog({
             <button
               className="btn secondary"
               disabled={busy}
-              onClick={() => setConfirm(false)}
+              autoFocus
+              onClick={cancelDelete}
             >
               Cancel
             </button>
@@ -207,7 +220,7 @@ function AssetDialog({
               disabled={busy}
               onClick={() => perform(true)}
             >
-              Delete image
+              {busy ? "Deleting…" : "Delete image"}
             </button>
           </>
         ) : (
@@ -215,7 +228,7 @@ function AssetDialog({
             <button
               className="btn secondary"
               disabled={busy}
-              onClick={() => setConfirm(true)}
+              onClick={() => { setError(""); setConfirm(true); }}
             >
               <Trash2 size={15} />
               Delete
@@ -242,7 +255,7 @@ export function MediaLibrary({
   remove,
 }: MediaProps) {
   const [uploading, setUploading] = useState(openUpload),
-    [selected, setSelected] = useState<MediaAsset | null>(null),
+    [selected, setSelected] = useState<AssetSelection | null>(null),
     [query, setQuery] = useState("");
   const filtered = assets.filter((a) =>
     (a.name + " " + a.alt).toLowerCase().includes(query.toLowerCase()),
@@ -274,18 +287,30 @@ export function MediaLibrary({
         </div>
       </div>
       <PagedMediaGrid key={query} className="media-grid" assets={filtered}>
-        {(a) => (
-          <button
-            key={a.id}
-            className="asset-card"
-            onClick={() => setSelected(a)}
-          >
-            <img src={a.url} alt={a.alt} loading="lazy" decoding="async" />
-            <span>
-              <strong>{a.name}</strong>
-              <small>{formatSize(a.size)}</small>
-            </span>
-          </button>
+        {(asset) => (
+          <div className="asset-card" key={asset.id}>
+            <button
+              type="button"
+              className="asset-details"
+              aria-label={`View details for ${asset.name}`}
+              onClick={() => setSelected({ asset, mode: "details" })}
+            >
+              <img src={asset.url} alt={asset.alt} loading="lazy" decoding="async" />
+              <span>
+                <strong>{asset.name}</strong>
+                <small>{formatSize(asset.size)}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="icon-button asset-delete"
+              title={`Delete ${asset.name}`}
+              aria-label={`Delete ${asset.name}`}
+              onClick={() => setSelected({ asset, mode: "delete" })}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </div>
         )}
       </PagedMediaGrid>
       {!filtered.length && (
@@ -306,7 +331,7 @@ export function MediaLibrary({
       )}{" "}
       {selected && (
         <AssetDialog
-          asset={selected}
+          selection={selected}
           update={update}
           remove={remove}
           onClose={() => setSelected(null)}

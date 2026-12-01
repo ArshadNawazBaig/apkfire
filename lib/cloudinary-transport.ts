@@ -16,7 +16,7 @@ function config() {
   if (!cloud || !/^[a-z\d_-]+$/i.test(cloud) || !key || !secret) {
     throw new CloudinaryRequestError(
       503,
-      "Configure the Cloudinary cloud name, API key and API secret to upload images in connected mode.",
+      "Configure the Cloudinary cloud name, API key and API secret to manage images in connected mode.",
     );
   }
   return { cloud, key, secret };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { access, cp, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -11,6 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import sharp from "sharp";
+import { disposablePostgres } from "./fixtures/postgres.mjs";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 
@@ -112,6 +113,80 @@ test("a local Google admin with missing credentials stays signed out", async (t)
   assert.equal(login.status, 303);
   assert.equal(login.headers.get("location"), base + "/auth/problem?reason=credentials");
   assert.equal((await fetch(base + "/api/domains")).status, 401);
+});
+
+test("connected media deletion is site-scoped and retries Cloudinary before removing the record", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "arcadepress-delete-media-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await t.test("disposable CMS and PostgreSQL", async (t) => {
+    const server = await disposablePostgres(t, dir);
+    if (!server) return;
+    const { db, url } = server;
+    const log = join(dir, "destroy.jsonl");
+    const reply = join(dir, "reply.json");
+    await writeFile(log, "");
+    await writeFile(reply, JSON.stringify({ status: 503, result: "error" }));
+    const { base } = await testServer(t, {
+      DATABASE_URL: url,
+      CLOUDINARY_CLOUD_NAME: "testing", CLOUDINARY_API_KEY: "fixture", CLOUDINARY_API_SECRET: "fixture-secret",
+      CLOUDINARY_TEST_LOG: log, CLOUDINARY_TEST_REPLY: reply,
+      NODE_OPTIONS: "--import=" + new URL("./fixtures/cloudinary-delete.mjs", import.meta.url).href,
+    });
+    const token = randomBytes(32).toString("base64url");
+    const owner = (await db.query("INSERT INTO private.studio_admins(email) VALUES('editor@example.test') RETURNING id")).rows[0].id;
+    await db.query("INSERT INTO private.studio_sessions VALUES($1,$2,now()+interval '1 hour')", [
+      createHash("sha256").update(token).digest("hex"), owner,
+    ]);
+    for (const id of ["photos", "other"]) {
+      await db.query("INSERT INTO studio_sites(id,owner_id,payload) VALUES($1,$2,$3)", [id, owner, { id, slug: id }]);
+    }
+    const addImage = async (id, prefix, cloud = "testing") => {
+      const publicId = prefix ? [prefix, owner, "photos", id].join("/") : null;
+      const url = publicId ? `https://res.cloudinary.com/${cloud}/image/upload/v1/${publicId}.webp` : "/artwork/bundled.webp";
+      await db.query("INSERT INTO studio_media(id,site_id,owner_id,payload,cloud_id) VALUES($1,'photos',$2,$3,$4)",
+        [id, owner, { id, siteId: "photos", url }, publicId]);
+      return { publicId, url };
+    };
+    const remove = (id, siteId = "photos") => fetch(base + "/api/workspace", {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json", Prefer: "return=changes", Cookie: "arcadepress-session=" + token },
+      body: JSON.stringify({ action: "deleteMedia", siteId, id }),
+    });
+    const pending = async (id) => (await db.query("SELECT deleting FROM studio_media WHERE site_id='photos' AND id=$1", [id])).rows[0]?.deleting;
+    const current = await addImage("image", "ArcadePress");
+    const legacy = await addImage("legacy", "apkfire");
+    await addImage("bundled", null);
+    await addImage("wrong-cloud", "ArcadePress", "different");
+
+    assert.equal((await remove("image", "other")).status, 404);
+    assert.equal((await remove("bundled")).status, 200);
+    assert.equal(await pending("bundled"), undefined);
+    assert.equal((await remove("wrong-cloud")).status, 503);
+    assert.equal(await pending("wrong-cloud"), false);
+    const page = { id: "page", siteId: "photos", type: "page", status: "draft", slug: "page", blocks: [], coverImage: current.url };
+    await db.query("INSERT INTO studio_entries(id,site_id,owner_id,payload) VALUES('page','photos',$1,$2)", [owner, page]);
+    assert.equal((await remove("image")).status, 409);
+    assert.equal(await pending("image"), false);
+    assert.equal(await readFile(log, "utf8"), "");
+    await db.query("DELETE FROM studio_entries WHERE site_id='photos' AND id='page'");
+
+    assert.equal((await remove("image")).status, 502);
+    assert.equal(await pending("image"), true);
+    await writeFile(reply, JSON.stringify({ status: 200, result: "not found" }));
+    const retry = await remove("image");
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), { action: "deleteMedia", siteId: "photos", id: "image" });
+    assert.equal(await pending("image"), undefined);
+    await writeFile(reply, JSON.stringify({ status: 200, result: "ok" }));
+    assert.equal((await remove("legacy")).status, 200);
+    assert.equal(await pending("legacy"), undefined);
+    const requests = (await readFile(log, "utf8")).trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(requests.map(req => req.public_id), [current.publicId, current.publicId, legacy.publicId]);
+    for (const req of requests) {
+      assert.equal(req.invalidate, "true");
+      assert.equal(req.signature, createHash("sha256").update(`invalidate=true&public_id=${req.public_id}&timestamp=${req.timestamp}fixture-secret`).digest("hex"));
+    }
+  });
 });
 
 test("manual DNS settings and verification are scoped to each website", async (t) => {

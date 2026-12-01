@@ -254,6 +254,14 @@ async function markImageForRemoval(
     );
     return undefined;
   }
+  // A different cloud could report "not found" even while the original still exists.
+  const deliveryCloud = /^https:\/\/res\.cloudinary\.com\/([^/]+)\//i.exec(asset.url)?.[1];
+  if (deliveryCloud && deliveryCloud !== process.env.CLOUDINARY_CLOUD_NAME?.trim()) {
+    throw new StudioError(
+      503,
+      "Connect the Cloudinary account that stores this image, then retry deleting it.",
+    );
+  }
   await client.query(
     "UPDATE studio_media SET deleting=true WHERE owner_id=$1 AND site_id=$2 AND id=$3",
     args,
