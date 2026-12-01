@@ -90,6 +90,10 @@ export function initializeWorkspace(db: DatabaseSync) {
   );
   db.exec("BEGIN IMMEDIATE");
   try {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('site_domains') WHERE name='setup_options'").get()) {
+      db.exec(`ALTER TABLE site_domains ADD COLUMN setup_options TEXT NOT NULL DEFAULT '{}'
+        CHECK (json_valid(setup_options) AND json_type(setup_options)='object')`);
+    }
     const marked = db.prepare("SELECT id FROM workspace_migrations WHERE id=?");
     const needsReference = !marked.get(referenceCatalog);
     if (needsReference) {

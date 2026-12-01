@@ -152,10 +152,28 @@ test("an additive local import preserves online data and is atomic and repeatabl
     }
     await db.query("UPDATE studio_sites SET payload=jsonb_set(payload,'{name}',to_jsonb('Edited online'::text)) WHERE id='studio'");
     const edited = await snapshot();
+    const upgraded = new DatabaseSync(source);
+    upgraded.exec("ALTER TABLE site_domains ADD COLUMN setup_options TEXT NOT NULL DEFAULT '{}'");
+    upgraded.close();
     await run("--merge", "--apply");
     assert.deepEqual(await snapshot(), edited);
     writeSource(source, sites, [{ ...entries[0], title: "A later local edit" }, entries[1]], media);
     await assert.rejects(run("--merge", "--apply"));
     assert.deepEqual(await snapshot(), edited);
+
+    const newSite = { id: "books", slug: "books", name: "Book reviews" };
+    writeSource(source, [...sites, newSite], entries, media);
+    const options = {
+      additionalRecords: [{ type: "A", value: "192.0.2.2" }],
+      redirect: { hostname: "www.books.example.com", recordType: "CNAME", recordValue: "cms.example.com" },
+    };
+    const sourceWithOptions = new DatabaseSync(source);
+    sourceWithOptions.prepare(`INSERT INTO site_domains (site_id, hostname, record_type, record_value, setup_options)
+      VALUES (?, 'books.example.com', 'A', '192.0.2.1', ?)`).run(newSite.id, JSON.stringify(options));
+    sourceWithOptions.close();
+    await run("--merge", "--apply");
+    const imported = (await db.query("SELECT setup_options,verified_at FROM studio_domains WHERE site_id=$1", [newSite.id])).rows[0];
+    assert.deepEqual(imported.setup_options, options);
+    assert.equal(imported.verified_at, null);
   });
 });

@@ -26,7 +26,7 @@ grant select, insert, delete on public.studio_sites, public.studio_entries,
 grant update (payload, catalog_revision) on public.studio_sites to arcadepress_app;
 grant update (payload) on public.studio_entries to arcadepress_app;
 grant update (payload, deleting) on public.studio_media to arcadepress_app;
-grant update (id, hostname, record_type, record_value, token, revision, verified_at, checked_at)
+grant update (id, hostname, record_type, record_value, token, revision, verified_at, checked_at, setup_options)
   on public.studio_domains to arcadepress_app;
 grant select, insert, update (status) on public.studio_feedback to arcadepress_app;
 grant select, insert, update (stars) on private.studio_votes to arcadepress_app;

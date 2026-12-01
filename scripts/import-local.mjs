@@ -106,7 +106,11 @@ function sourceSnapshot(db) {
     media,
     urls,
     uploads,
-    domains: optionalRows(db, "site_domains"),
+    domains: optionalRows(db, "site_domains").map(({ setup_options, ...row }) => {
+      const options = JSON.parse(setup_options ?? "{}");
+      // Keep the fingerprint of a pre-upgrade snapshot when the new column is empty.
+      return Object.keys(options).length ? { ...row, setup_options: options } : row;
+    }),
     feedback: optionalRows(db, "reader_feedback"),
     votes: optionalRows(db, "reader_votes"),
   };
@@ -197,8 +201,9 @@ async function insertSnapshot(client, state, ownerId) {
   // Reissue DNS ownership challenges when crossing from local trust into a public deployment.
   await insertBatches(
     client,
-    `INSERT INTO public.studio_domains(site_id,owner_id,hostname,record_type,record_value)
-     SELECT d->>'site_id',$2,d->>'hostname',d->>'record_type',d->>'record_value' FROM jsonb_array_elements($1) d`,
+    `INSERT INTO public.studio_domains(site_id,owner_id,hostname,record_type,record_value,setup_options)
+     SELECT d->>'site_id',$2,d->>'hostname',d->>'record_type',d->>'record_value',coalesce(d->'setup_options','{}'::jsonb)
+     FROM jsonb_array_elements($1) d`,
     state.domains,
     ownerId,
   );

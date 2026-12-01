@@ -61,30 +61,28 @@ export async function checkRecords(
   binding: DomainBinding,
   dns: Dns,
 ): Promise<DomainChecks> {
-  const [proof] = dnsRecords(binding);
-  const ownership = answers(
-    dns
-      .resolveTxt(proof.name)
-      .then((rows) => rows.map((chunks) => chunks.join(""))),
-  ).then((values) => compare(values, proof.value));
-  const { hostname, recordType, recordValue } = binding;
-  let traffic: DomainChecks["traffic"] | Promise<DnsResult> = "unconfigured";
-  if (recordValue) {
-    if (recordType === "CNAME")
-      traffic = checkAlias(dns, hostname, recordValue);
-    else {
-      const query =
-        recordType === "A"
-          ? dns.resolve4(hostname)
-          : dns.resolve6(hostname).then(ipv6);
-      traffic = answers(query).then((values) => compare(values, recordValue));
+  const records = dnsRecords(binding);
+  const lookups = new Map<string, Promise<string[] | null>>();
+  const recordResults = await Promise.all(records.map(async ({ type, name, value }) => {
+    if (type === "CNAME") return checkAlias(dns, name, value);
+    const key = type + ":" + name;
+    let lookup = lookups.get(key);
+    if (!lookup) {
+      const query = type === "TXT"
+        ? dns.resolveTxt(name).then((rows) => rows.map((chunks) => chunks.join("")))
+        : type === "A" ? dns.resolve4(name) : dns.resolve6(name).then(ipv6);
+      lookup = answers(query);
+      lookups.set(key, lookup);
     }
-  }
-  const [ownershipResult, trafficResult] = await Promise.all([
-    ownership,
-    traffic,
-  ]);
-  return { ownership: ownershipResult, traffic: trafficResult };
+    return compare(await lookup, value);
+  }));
+  const primary = recordResults.filter((_, index) => records[index].purpose === "traffic");
+  // A confirmed failure takes precedence over an inconclusive lookup for another record.
+  const traffic = primary.includes("missing") ? "missing"
+    : primary.includes("mismatch") ? "mismatch"
+    : primary.includes("unavailable") ? "unavailable"
+    : primary.length ? "match" : "unconfigured";
+  return { ownership: recordResults[0], traffic, recordResults };
 }
 
 export async function verifyDns(binding: DomainBinding) {

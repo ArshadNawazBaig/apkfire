@@ -1,18 +1,22 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { DatabaseSync } from "node:sqlite";
+import { sameAddressSet } from "./domain-types";
 import type {
   DomainBinding,
   DomainRecordType,
   DomainSettings,
 } from "./domain-types";
+import { normalizeAdditionalRecords, normalizeDomainRedirect } from "./domain-config";
 import { localDatabase } from "./local-store";
 import { neonConfigured, StudioError } from "./server-config";
 import { databaseError, neonPool, withTransaction } from "./neon";
 import { verifySite, type WorkspaceSession } from "./workspace";
 
 const columns =
-  "id,site_id,hostname,record_type,record_value,token,revision,verified_at,checked_at";
+  "id,site_id,hostname,record_type,record_value,token,revision,verified_at,checked_at,setup_options";
+type SetupOptions = Pick<DomainSettings, "additionalRecords" | "redirect">;
 type Row = {
   id: string;
   site_id: string;
@@ -23,16 +27,22 @@ type Row = {
   revision: string;
   verified_at: string | Date | null;
   checked_at: string | Date | null;
+  setup_options: SetupOptions | string;
 };
 type PublishedDomain = { siteId: string; slug: string; hostname: string };
 
 function binding(row: Row): DomainBinding {
+  const options: SetupOptions = typeof row.setup_options === "string"
+    ? JSON.parse(row.setup_options)
+    : row.setup_options;
   return {
     id: row.id,
     siteId: row.site_id,
     hostname: row.hostname,
     recordType: row.record_type,
     recordValue: row.record_value,
+    additionalRecords: options.additionalRecords ?? [],
+    redirect: options.redirect ?? null,
     token: row.token,
     revision: row.revision,
     verifiedAt: row.verified_at && new Date(row.verified_at).toISOString(),
@@ -116,23 +126,43 @@ function updatedBinding(
   previous: DomainBinding | null,
 ): DomainBinding {
   const sameHost = previous?.hostname === settings.hostname;
+  const additionalRecords = normalizeAdditionalRecords(
+    settings,
+    settings.additionalRecords ?? (sameHost ? previous?.additionalRecords : undefined),
+  ) ?? [];
+  const redirect = normalizeDomainRedirect(
+    settings,
+    settings.redirect === undefined && sameHost ? previous?.redirect : settings.redirect,
+  ) ?? null;
+  const previousRecords = previous?.additionalRecords ?? [];
+  const samePrimary = sameHost && previous?.recordType === settings.recordType &&
+    previous.recordValue === settings.recordValue;
   if (
-    previous &&
-    sameHost &&
-    previous.recordType === settings.recordType &&
-    previous.recordValue === settings.recordValue
+    previous && samePrimary &&
+    isDeepStrictEqual(previousRecords, additionalRecords) &&
+    isDeepStrictEqual(previous.redirect ?? null, redirect)
   )
     return previous;
+  const sameTraffic = samePrimary && sameAddressSet(additionalRecords, previousRecords);
   return {
     ...settings,
+    additionalRecords,
+    redirect,
     siteId,
     id: sameHost && previous ? previous.id : randomUUID(),
     token:
       sameHost && previous ? previous.token : randomBytes(24).toString("hex"),
     revision: randomUUID(),
-    checkedAt: null,
-    verifiedAt: null,
+    checkedAt: sameTraffic ? previous.checkedAt : null,
+    verifiedAt: sameTraffic ? previous.verifiedAt : null,
   };
+}
+
+function serializeOptions({ additionalRecords, redirect }: DomainSettings) {
+  return JSON.stringify({
+    additionalRecords: additionalRecords?.length ? additionalRecords : undefined,
+    redirect: redirect ?? undefined,
+  });
 }
 
 export async function saveSiteDomain(
@@ -147,11 +177,12 @@ export async function saveSiteDomain(
       if (previous === next) return previous;
       db.prepare(
         `INSERT INTO site_domains
-        (site_id,id,hostname,record_type,record_value,token,revision,verified_at,checked_at)
-        VALUES (?,?,?,?,?,?,?,NULL,NULL)
+        (site_id,id,hostname,record_type,record_value,token,revision,verified_at,checked_at,setup_options)
+        VALUES (?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(site_id) DO UPDATE SET id=excluded.id,hostname=excluded.hostname,
         record_type=excluded.record_type,record_value=excluded.record_value,token=excluded.token,
-        revision=excluded.revision,verified_at=NULL,checked_at=NULL`,
+        revision=excluded.revision,verified_at=excluded.verified_at,checked_at=excluded.checked_at,
+        setup_options=excluded.setup_options`,
       ).run(
         siteId,
         next.id,
@@ -160,6 +191,9 @@ export async function saveSiteDomain(
         next.recordValue,
         next.token,
         next.revision,
+        next.verifiedAt,
+        next.checkedAt,
+        serializeOptions(next),
       );
       return next;
     });
@@ -181,11 +215,12 @@ export async function saveSiteDomain(
     const next = updatedBinding(siteId, settings, previous);
     if (next === previous) return previous;
     await client.query(
-      `INSERT INTO studio_domains (owner_id,site_id,id,hostname,record_type,record_value,token,revision)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+      `INSERT INTO studio_domains (owner_id,site_id,id,hostname,record_type,record_value,token,revision,verified_at,checked_at,setup_options)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)
        ON CONFLICT (site_id) DO UPDATE SET id=excluded.id,hostname=excluded.hostname,
        record_type=excluded.record_type,record_value=excluded.record_value,token=excluded.token,
-       revision=excluded.revision,verified_at=NULL,checked_at=NULL WHERE studio_domains.owner_id=excluded.owner_id`,
+       revision=excluded.revision,verified_at=excluded.verified_at,checked_at=excluded.checked_at,
+       setup_options=excluded.setup_options WHERE studio_domains.owner_id=excluded.owner_id`,
       [
         ownerId,
         siteId,
@@ -195,6 +230,9 @@ export async function saveSiteDomain(
         next.recordValue,
         next.token,
         next.revision,
+        next.verifiedAt,
+        next.checkedAt,
+        serializeOptions(next),
       ],
     );
     return next;

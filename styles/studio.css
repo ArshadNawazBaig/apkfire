@@ -1042,6 +1042,45 @@
 }
 .domain-body { padding: 22px; }
 .domain-body .domain-form { padding: 0; }
+.domain-field-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+}
+.domain-field-group legend {
+  padding: 0 5px;
+  color: var(--studio-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.domain-field-group > .btn { justify-self: start; }
+.domain-routing-fields {
+  display: grid;
+  grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr);
+  align-items: end;
+  gap: 10px;
+}
+.domain-routing-fields.domain-removable {
+  grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) auto;
+}
+.domain-routing-fields > .icon-button { align-self: end; margin-bottom: 3px; }
+.domain-form .domain-redirect-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.studio-form .domain-redirect-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--studio-orange);
+}
 .domain-body p {
   font-size: 14px;
   line-height: 1.55;
@@ -1094,6 +1133,7 @@
 }
 .dns-record-heading small { margin-inline-start: auto; font-size: 12px; }
 .dns-record dl { display: grid; gap: 8px; margin: 12px 0 0; }
+.dns-record dl + .domain-note { margin-top: 12px; }
 .dns-value {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
@@ -1125,6 +1165,8 @@
 @media (max-width: 560px) {
   .domain-body { padding: 16px; }
   .domain-routing-fields, .dns-value { grid-template-columns: minmax(0, 1fr); }
+  .domain-routing-fields.domain-removable { grid-template-columns: minmax(0, 1fr) auto; }
+  .domain-removable > label:first-child { grid-column: 1 / -1; }
   .dns-value .dns-copy-feedback { grid-column: 1; }
 }
 .sites-grid,

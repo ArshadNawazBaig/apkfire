@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { access, cp, mkdtemp, rm, symlink } from "node:fs/promises";
+import { access, cp, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -112,6 +112,113 @@ test("a local Google admin with missing credentials stays signed out", async (t)
   assert.equal(login.status, 303);
   assert.equal(login.headers.get("location"), base + "/auth/problem?reason=credentials");
   assert.equal((await fetch(base + "/api/domains")).status, 401);
+});
+
+test("manual DNS settings and verification are scoped to each website", async (t) => {
+  const zoneDir = await mkdtemp(join(tmpdir(), "arcadepress-dns-"));
+  t.after(() => rm(zoneDir, { recursive: true, force: true }));
+  const zone = join(zoneDir, "zone.json");
+  const { base } = await testServer(t, {
+    DOMAIN_TEST_ZONE: zone,
+    NODE_OPTIONS: "--import=" + new URL("./fixtures/domain-dns.mjs", import.meta.url).href,
+  });
+  const [first, second] = (await (await fetch(base + "/api/workspace")).json()).sites;
+  async function get(siteId) {
+    const response = await fetch(base + "/api/domains?siteId=" + siteId);
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  let revision = null;
+  const change = (action, settings = {}, expectedRevision = revision) => fetch(base + "/api/domains", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ action, siteId: first.id, expectedRevision, ...settings }),
+  });
+  async function apply(action, settings) {
+    const response = await change(action, settings);
+    const result = await response.json();
+    assert.equal(response.status, 200, result.error);
+    revision = result.binding.revision;
+    return result;
+  }
+
+  const primary = { hostname: "reader.example.com", recordType: "A", recordValue: "192.0.2.10" };
+  const extra = { type: "A", value: "192.0.2.11" };
+  const ipv6 = { type: "AAAA", value: "2001:db8::a" };
+  const redirect = { hostname: "www.reader.example.com", recordType: "CNAME", recordValue: "edge.example.com" };
+  const settings = { ...primary, additionalRecords: [extra, ipv6], redirect };
+  const saved = await apply("save", settings);
+  const proof = saved.records.find((record) => record.purpose === "ownership");
+  assert.equal(proof.type, "TXT");
+  assert.equal(proof.name, "_arcadepress." + primary.hostname);
+  assert.match(proof.value, /^arcadepress-site-verification=.+$/);
+  assert.deepEqual(await get(first.id), saved);
+  assert.equal((await get(second.id)).binding, null);
+  assert.deepEqual(saved.binding.additionalRecords, [extra, ipv6]);
+  assert.deepEqual(saved.binding.redirect, redirect);
+  assert.equal(saved.records.filter((record) => record.purpose === "traffic").length, 3);
+  assert.ok(saved.records.some((record) => record.purpose === "redirect" &&
+    record.name === redirect.hostname && record.type === "CNAME" && record.value === redirect.recordValue));
+
+  for (const invalid of [
+    { additionalRecords: [{ ...extra, value: "example.com" }] },
+    { additionalRecords: [{ ...extra, value: primary.recordValue }] },
+    { additionalRecords: [ipv6, { type: "AAAA", value: "2001:0db8:0:0:0:0:0:000a" }] },
+    { additionalRecords: Array.from({ length: 9 }, (_, i) => ({ type: "A", value: "192.0.2." + (20 + i) })) },
+    { recordValue: "" },
+    { recordType: "CNAME", recordValue: "edge.example.com" },
+    { redirect: { ...redirect, hostname: primary.hostname } },
+    { redirect: { ...redirect, recordValue: "" } },
+  ]) {
+    assert.equal((await change("save", { ...settings, ...invalid })).status, 400);
+  }
+  assert.equal((await change("save", settings, null)).status, 409);
+  assert.equal((await get(first.id)).binding.revision, revision);
+
+  const zoneRecords = {
+    ["TXT " + proof.name]: [[proof.value]],
+    ["A " + primary.hostname]: [primary.recordValue],
+    ["AAAA " + primary.hostname]: [ipv6.value],
+    ["CNAME " + redirect.hostname]: ["wrong.example.com"],
+  };
+  await writeFile(zone, JSON.stringify(zoneRecords));
+  const incomplete = await apply("verify");
+  assert.equal(incomplete.binding.verifiedAt, null);
+  assert.equal(incomplete.checks.traffic, "mismatch");
+  zoneRecords["A " + primary.hostname].push(extra.value);
+  await writeFile(zone, JSON.stringify(zoneRecords));
+  const verified = await apply("verify");
+  assert.ok(verified.binding.verifiedAt);
+  assert.equal(verified.checks.ownership, "match");
+  assert.equal(verified.checks.traffic, "match");
+  const redirectIndex = verified.records.findIndex((record) => record.purpose === "redirect");
+  assert.equal(verified.checks.recordResults[redirectIndex], "mismatch");
+  zoneRecords["A " + primary.hostname] = "ETIMEOUT";
+  await writeFile(zone, JSON.stringify(zoneRecords));
+  const unavailable = await apply("verify");
+  assert.equal(unavailable.checks.traffic, "unavailable");
+  assert.equal(unavailable.binding.verifiedAt, verified.binding.verifiedAt);
+  zoneRecords["A " + primary.hostname] = [primary.recordValue, extra.value];
+  zoneRecords["CNAME " + redirect.hostname] = [redirect.recordValue + "."];
+  await writeFile(zone, JSON.stringify(zoneRecords));
+  const complete = await apply("verify");
+  assert.ok(complete.checks.recordResults.every((result) => result === "match"));
+
+  // An older client sends only the original three settings.
+  const legacy = await apply("save", primary);
+  assert.deepEqual(legacy.binding.additionalRecords, [extra, ipv6]);
+  assert.deepEqual(legacy.binding.redirect, redirect);
+  assert.equal(legacy.binding.verifiedAt, verified.binding.verifiedAt);
+  const conflictingLegacy = { ...primary, recordType: "CNAME", recordValue: "edge.example.com" };
+  assert.equal((await change("save", conflictingLegacy)).status, 400);
+  const removedRedirect = await apply("save", { ...settings, redirect: null });
+  assert.equal(removedRedirect.binding.verifiedAt, verified.binding.verifiedAt);
+  assert.ok(!removedRedirect.records.some((record) => record.purpose === "redirect"));
+  const cleared = await apply("save", { ...primary, additionalRecords: [], redirect: null });
+  assert.equal(cleared.binding.verifiedAt, null);
+  assert.equal(cleared.records.length, 2);
+  assert.deepEqual(await get(first.id), cleared);
+  assert.equal((await get(second.id)).binding, null);
 });
 
 test("local Google sign-in protects the SQLite workspace and revokes a signed-out session", async (t) => {

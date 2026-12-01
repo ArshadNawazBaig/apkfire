@@ -158,6 +158,8 @@ create table if not exists public.studio_domains (
     when record_type='A' then record_value ~ '^([0-9]{1,3}[.]){3}[0-9]{1,3}$' and family(record_value::inet)=4
     else position('/' in record_value)=0 and family(record_value::inet)=6 end)
 );
+alter table public.studio_domains add column if not exists setup_options jsonb not null default '{}'::jsonb
+  check (jsonb_typeof(setup_options) = 'object');
 create unique index if not exists studio_one_verified_host on public.studio_domains(hostname) where verified_at is not null;
 
 

@@ -3,8 +3,6 @@ import { useUnsavedChanges } from "@/components/content/useUnsavedChanges";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  Check,
-  Copy,
   ExternalLink,
   Globe2,
   Pencil,
@@ -12,22 +10,11 @@ import {
 } from "lucide-react";
 import type { Site } from "@/lib/types";
 import type { DomainSetup } from "@/lib/domain-types";
-import { Dropdown } from "@/components/ui/Dropdown";
+import { DomainRoutingForm, domainDraft, primaryRoutingChanged } from "./DomainRoutingForm";
+import { DomainInstructions } from "./DomainInstructions";
 import { Dialog } from "./UI";
 
-type Binding = NonNullable<DomainSetup["binding"]>;
-type Draft = Pick<Binding, "hostname" | "recordType" | "recordValue">;
 type DomainAction = "save" | "verify" | "disconnect";
-const emptyDraft: Draft = {
-  hostname: "",
-  recordType: "CNAME",
-  recordValue: "",
-};
-const recordOptions = [
-  { value: "CNAME", label: "CNAME · Hostname" },
-  { value: "A", label: "A · IPv4 address" },
-  { value: "AAAA", label: "AAAA · IPv6 address" },
-];
 
 async function domainRequest(
   url: string,
@@ -46,227 +33,9 @@ async function domainRequest(
   return data;
 }
 
-function CopyValue({ label, value }: { label: string; value: string }) {
-  const code = useRef<HTMLElement>(null);
-  const [feedback, setFeedback] = useState("");
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(""), 3000);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setFeedback("Copied");
-    } catch {
-      if (!code.current) return;
-      const range = document.createRange();
-      range.selectNodeContents(code.current);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      setFeedback("Text selected. Use Copy in your browser.");
-    }
-  }
-  return (
-    <div className="dns-value">
-      <dt>{label}</dt>
-      <dd>
-        <code ref={code}>{value}</code>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={copy}
-          title={`Copy ${label.toLowerCase()}`}
-          aria-label={`Copy ${label.toLowerCase()} ${value}`}
-        >
-          {feedback === "Copied" ? <Check size={15} /> : <Copy size={15} />}
-        </button>
-      </dd>
-      {feedback && (
-        <dd className="dns-copy-feedback" role="status">
-          {feedback}
-        </dd>
-      )}
-    </div>
-  );
-}
-
-function DnsRecords({ setup }: { setup: DomainSetup }) {
-  const { binding, records, checks } = setup;
-  if (!binding) return null;
-  const messages = {
-    match: "Matches",
-    missing: "Record not found",
-    mismatch: "Value differs",
-    unavailable: "Lookup unavailable",
-    unconfigured: "Target needed",
-  };
-  return (
-    <section
-      className="domain-instructions"
-      aria-label="DNS setup instructions"
-    >
-      <h3>Hosting and DNS</h3>
-      <p>
-        Add <strong>{binding.hostname}</strong> as a custom domain on the
-        hosting project that runs this CMS and enable HTTPS there. Publish these
-        records with your DNS provider.
-      </p>
-      {records.map((record) => {
-        const result =
-          record.type === "TXT" ? checks?.ownership : checks?.traffic;
-        return (
-          <div className="dns-record" key={record.type}>
-            <div className="dns-record-heading">
-              <strong>{record.type}</strong>
-              <span>
-                {record.type === "TXT" ? "Verify ownership" : "Route traffic"}
-              </span>
-              {result && <small>{messages[result]}</small>}
-            </div>
-            <dl>
-              <CopyValue label="Record name" value={record.name} />
-              <CopyValue label="Value" value={record.value} />
-            </dl>
-          </div>
-        );
-      })}
-      <p className="domain-note">
-        Record names are shown in full. If your DNS editor appends the zone
-        name, enter just the part before it. Use @ for the zone root if your
-        provider specifies it.
-      </p>
-      {!binding.recordValue && (
-        <p className="domain-note">
-          To finish routing, edit the domain and enter the DNS target supplied
-          by your hosting provider.
-        </p>
-      )}
-      {checks &&
-        [checks.ownership, checks.traffic].some(
-          (result) => result === "missing" || result === "mismatch",
-        ) && (
-          <p className="domain-note">
-            Compare the published records with the values above. After DNS
-            changes have propagated, check again.
-          </p>
-        )}
-      {checks && [checks.ownership, checks.traffic].includes("unavailable") && (
-        <p className="domain-note">
-          The DNS resolver could not complete this check. Try again later.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function DomainForm({
-  draft,
-  setDraft,
-  binding,
-  busy,
-  onSave,
-  onCancel,
-}: {
-  draft: Draft;
-  setDraft: (draft: Draft) => void;
-  binding: Binding | null;
-  busy: boolean;
-  onSave: (event: FormEvent) => void;
-  onCancel: () => void;
-}) {
-  const changed =
-    !binding ||
-    binding.hostname !== draft.hostname.trim() ||
-    binding.recordType !== draft.recordType ||
-    binding.recordValue !== draft.recordValue.trim();
-  return (
-    <form className="studio-form domain-form" onSubmit={onSave}>
-      <label>
-        Custom hostname
-        <input
-          required
-          maxLength={253}
-          disabled={busy}
-          value={draft.hostname}
-          onChange={(e) => setDraft({ ...draft, hostname: e.target.value })}
-          placeholder="games.example.com"
-          autoCapitalize="none"
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <small>Enter the exact domain or subdomain readers will visit.</small>
-      </label>
-      <div className="form-cols domain-routing-fields">
-        <label>
-          DNS record type
-          <Dropdown
-            value={draft.recordType}
-            aria-label="DNS record type"
-            options={recordOptions}
-            disabled={busy}
-            onValueChange={(type) =>
-              setDraft({
-                ...draft,
-                recordType: type as Draft["recordType"],
-                recordValue: "",
-              })
-            }
-          />
-        </label>
-        <label>
-          Hosting target
-          <input
-            maxLength={253}
-            value={draft.recordValue}
-            disabled={busy}
-            autoCapitalize="none"
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) =>
-              setDraft({ ...draft, recordValue: e.target.value })
-            }
-            placeholder={
-              draft.recordType === "A"
-                ? "IPv4 address"
-                : draft.recordType === "AAAA"
-                  ? "IPv6 address"
-                  : "Target hostname"
-            }
-          />
-        </label>
-      </div>
-      <p className="domain-note">
-        Use the record type and target assigned by your host. You can save the
-        hostname now and add the target later.
-      </p>
-      <div className="domain-actions">
-        <button
-          type="submit"
-          className="btn primary"
-          disabled={busy || !changed || !draft.hostname.trim()}
-        >
-          {busy ? "Saving…" : binding ? "Save domain changes" : "Add domain"}
-        </button>
-        {binding && (
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
-  );
-}
-
 export function DomainSettings({ site }: { site: Site }) {
   const [setup, setSetup] = useState<DomainSetup | null>(null);
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [draft, setDraft] = useState(() => domainDraft());
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState<"save" | "disconnect" | null>(null);
   const [pending, setPending] = useState<"load" | DomainAction | null>("load");
@@ -275,12 +44,9 @@ export function DomainSettings({ site }: { site: Site }) {
   const [reload, setReload] = useState(0);
   const inFlight = useRef(false);
   const binding = setup?.binding;
-  const original = binding ?? emptyDraft;
-  const changed = Boolean(setup && (editing || !binding) && (
-    draft.hostname !== original.hostname ||
-    draft.recordType !== original.recordType ||
-    draft.recordValue !== original.recordValue
-  ));
+  const original = domainDraft(binding);
+  const primaryChanged = primaryRoutingChanged(draft, original);
+  const changed = Boolean(setup && (editing || !binding) && JSON.stringify(draft) !== JSON.stringify(original));
   useUnsavedChanges(changed || Boolean(pending && pending !== "load"), inFlight);
   useEffect(() => {
     const abort = new AbortController();
@@ -288,6 +54,8 @@ export function DomainSettings({ site }: { site: Site }) {
     setError("");
     setNotice("");
     setEditing(false);
+    setSetup(null);
+    setDraft(domainDraft());
     domainRequest("/api/domains?" + new URLSearchParams({ siteId: site.id }), {
       signal: abort.signal,
     })
@@ -320,15 +88,15 @@ export function DomainSettings({ site }: { site: Site }) {
           expectedRevision: binding?.revision ?? null,
           ...(action === "save"
             ? {
+                ...draft,
                 hostname: draft.hostname.trim(),
-                recordType: draft.recordType,
                 recordValue: draft.recordValue.trim(),
               }
             : {}),
         }),
       });
       setSetup(next);
-      setDraft(emptyDraft);
+      setDraft(domainDraft());
       setEditing(false);
       setNotice(
         action === "disconnect"
@@ -351,7 +119,7 @@ export function DomainSettings({ site }: { site: Site }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (binding?.verifiedAt) setConfirm("save");
+    if (binding?.verifiedAt && primaryChanged) setConfirm("save");
     else void change("save");
   }
 
@@ -368,7 +136,7 @@ export function DomainSettings({ site }: { site: Site }) {
               "domain-status" + (binding.verifiedAt ? " verified" : "")
             }
           >
-            {binding.verifiedAt ? "DNS verified" : "Pending verification"}
+            {binding.verifiedAt ? "Primary DNS verified" : "Primary DNS pending"}
           </span>
         )}
       </div>
@@ -417,11 +185,7 @@ export function DomainSettings({ site }: { site: Site }) {
                     onClick={() => {
                       setError("");
                       setNotice("");
-                      setDraft({
-                        hostname: binding.hostname,
-                        recordType: binding.recordType,
-                        recordValue: binding.recordValue,
-                      });
+                      setDraft(domainDraft(binding));
                       setEditing(true);
                     }}
                   >
@@ -436,11 +200,12 @@ export function DomainSettings({ site }: { site: Site }) {
                     Disconnect
                   </button>
                 </div>
-                <DnsRecords setup={setup} />
+                <DomainInstructions setup={setup} />
               </>
             ) : (
-              <DomainForm
-                binding={binding ?? null}
+              <DomainRoutingForm
+                existing={!!binding}
+                changed={changed}
                 draft={draft}
                 setDraft={setDraft}
                 busy={pending === "save"}

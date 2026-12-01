@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { domainSettings, domainSetup } from "@/lib/domain-config";
 import { verifyDns } from "@/lib/domain-dns";
+import { maxAdditionalRecords } from "@/lib/domain-types";
 import {
   finishDomainCheck,
   getSiteDomain,
@@ -22,15 +23,23 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const version = z.uuid();
+const routeFields = {
+  hostname: z.string().trim().min(1).max(512),
+  recordType: z.enum(["A", "AAAA", "CNAME"]),
+  recordValue: z.string().trim().max(512),
+};
 const changeSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.literal("save"),
       siteId: idSchema,
       expectedRevision: version.nullable(),
-      hostname: z.string().trim().min(1).max(512),
-      recordType: z.enum(["A", "AAAA", "CNAME"]),
-      recordValue: z.string().trim().max(512),
+      ...routeFields,
+      additionalRecords: z.array(z.object({
+        type: z.enum(["A", "AAAA"]),
+        value: z.string().trim().min(1).max(45),
+      }).strict()).max(maxAdditionalRecords).optional(),
+      redirect: z.object(routeFields).strict().nullable().optional(),
     })
     .strict(),
   z
@@ -111,7 +120,7 @@ export async function POST(request: Request) {
     const normalized = domainSettings(binding, appOrigin(request));
     const checks = await verifyDns({ ...binding, ...normalized });
     const verified = checks.ownership === "match" && checks.traffic === "match";
-    const definitiveFailure = Object.values(checks).some(
+    const definitiveFailure = [checks.ownership, checks.traffic].some(
       (result) =>
         result === "missing" ||
         result === "mismatch" ||
