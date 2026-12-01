@@ -1,0 +1,59 @@
+.inbox {
+  min-width: 0;
+}
+.inbox header,
+.meta,
+.actions,
+.pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.inbox header {
+  justify-content: space-between;
+}
+.inbox h3,
+.inbox p {
+  margin: 0 0 0.45rem;
+}
+.inbox header p,
+.inbox small,
+.meta time,
+.pager span {
+  color: var(--studio-muted);
+  font-size: 0.86rem;
+}
+.inbox ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.65rem 0;
+}
+.inbox li {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--studio-line);
+  overflow-wrap: anywhere;
+}
+.meta {
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+}
+.meta span {
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.3rem;
+  background: var(--studio-bg);
+  color: #565962;
+  text-transform: capitalize;
+}
+.meta time {
+  margin-left: auto;
+}
+.inbox .message {
+  white-space: pre-wrap;
+  margin: 0.4rem 0;
+  line-height: 1.5;
+}
+.actions,
+.pager {
+  margin-top: 0.55rem;
+}

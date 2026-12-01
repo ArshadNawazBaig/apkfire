@@ -1,0 +1,26 @@
+.ap-download-check {
+  width: min(480px, calc(100% - 24px));
+  overflow-wrap: anywhere;
+  margin: clamp(30px, 10vh, 100px) auto;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid #dcdcde;
+  background: #fff;
+  color: #303638;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+.ap-download-check h1 {
+  font-size: 24px;
+}
+.ap-download-check button {
+  margin-top: 18px;
+  min-height: 44px;
+  border: 0;
+  background: #2271b1;
+  border-radius: 3px;
+  color: #fff;
+  font: inherit;
+  padding: 8px 14px;
+}
+.ap-download-check [role="alert"] {
+  color: #b32d2e;
+}

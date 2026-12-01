@@ -1,0 +1,287 @@
+import {publishingOptions} from "./publishing-options";
+import { defaultThemeLabels } from "./theme-sections";
+import { resolvedCategoryNames } from "./categories";
+import type {
+  AdBanner,
+  AppInfoField,
+  AppSection,
+  AppynOptions,
+  Entry,
+  Site,
+  Theme,
+} from "./types";
+
+export const gridColumns = {
+  desktopColumns: { from: 2, to: 12, initial: 10 },
+  mobileColumns: { from: 1, to: 4, initial: 3 },
+} as const;
+
+export const appSections: AppSection[] = [
+  "description",
+  "news",
+  "video",
+  "screenshots",
+  "downloads",
+  "versions",
+  "related",
+];
+export const appInfoFields: AppInfoField[] = [
+  "publisher",
+  "releaseDate",
+  "updatedDate",
+  "size",
+  "version",
+  "android",
+  "installs",
+  "price",
+];
+const blankBanner = (): AdBanner => ({
+  desktop: "",
+  mobile: "",
+  alt: "",
+  url: "",
+});
+
+function appynDefaults(): AppynOptions {
+  return {
+    publishing: publishingOptions(),
+    permanentBoxes: [],
+    referenceCatalog: false,
+    menus: { header: [], footer: [], mobile: [] },
+    logo: "",
+    favicon: "",
+    comments: "native",
+    reports: true,
+    reportEmail: false,
+    googleVerification: "",
+    bingVerification: "",
+    googleAnalyticsId: "",
+    googleSearchId: "",
+    amp: false,
+    colorMode: "dark",
+    allowModeSwitch: true,
+    downloadColor: "#0f856d",
+    newColor: "#d22222",
+    updatedColor: "#1a8500",
+    starColor: "#f9d418",
+    modColor: "#1a8500",
+    fixedHeader: true,
+    headerSearch: true,
+    instantSearch: true,
+    mobileMenu: true,
+    desktopColumns: gridColumns.desktopColumns.initial,
+    mobileColumns: gridColumns.mobileColumns.initial,
+    twoLineTitles: false,
+    rounded: true,
+    borders: false,
+    width: "full",
+    sidebar: "none",
+    lazyImages: true,
+    cardDate: "none",
+    showVersion: true,
+    showStars: true,
+    showDeveloper: true,
+    showSize: false,
+    ribbonDate: "updated",
+    covers: ["/artwork/arcade-cover.webp"],
+    showFeatured: true,
+    showTopRated: true,
+    showLatest: true,
+    postsPerPage: 30,
+    order: "updated",
+    categoryBar: true,
+    catalogCategories: [],
+    categoryChanges: [],
+    categories: [],
+    showMods: false,
+    featuredIds: [],
+    homeCategories: [],
+    categoryLimit: 10,
+    homeIntro: "",
+    homeOutro: "",
+    infiniteScroll: false,
+    showBlog: true,
+    homeBlogCount: 4,
+    blogPerPage: 12,
+    blogSidebar: true,
+    singleSubheader: false,
+    singleSidebar: "right",
+    readMore: true,
+    shortDescription: true,
+    showShare: true,
+    relatedBy: "category",
+    relatedLimit: 6,
+    sections: [...appSections],
+    infoFields: [...appInfoFields],
+    downloadMode: "normal",
+    prettyDownloads: false,
+    downloadStyle: "inline",
+    downloadSections: ["downloads", "versions", "related"],
+    downloadDelay: 0,
+    redirectDelay: 0,
+    downloadLabel: "Download APK",
+    websiteButtonText: "Download Now",
+    verifiedText: "",
+    verifiedCenter: false,
+    installHelp: "",
+    telegramText: "Join our Telegram group",
+    showTelegram: false,
+    showYoutube: false,
+    noindexVersions: true,
+    versionSections: ["description", "downloads", "related"],
+    combinedDownloadMode: "none",
+    versionLimit: 5,
+    directVersionLinks: false,
+    footerText: "",
+    labels: { ...defaultThemeLabels },
+    shareColors: "gray",
+    timerStyle: "classic",
+    social: {
+      facebook: "",
+      x: "",
+      instagram: "",
+      youtube: "",
+      pinterest: "",
+      telegram: "",
+    },
+    ads: {
+      header: blankBanner(),
+      home: blankBanner(),
+      single: blankBanner(),
+      singleMiddle: blankBanner(),
+      sidebar: blankBanner(),
+      footer: blankBanner(),
+    },
+  };
+}
+
+export function getAppynOptions(theme: Pick<Theme, "appyn">): AppynOptions {
+  const defaults = appynDefaults();
+  const saved = theme.appyn;
+  if (!saved) return defaults;
+  const legacyLabel = typeof saved.downloadLabel === "string" ? saved.downloadLabel.trim() : "";
+  const ads = defaults.ads;
+  for (const key of Object.keys(ads) as (keyof typeof ads)[]) {
+    ads[key] = { ...ads[key], ...saved.ads?.[key] };
+  }
+  return {
+    ...defaults,
+    ...saved,
+    websiteButtonText: saved.websiteButtonText ?? (
+      legacyLabel && legacyLabel !== defaults.downloadLabel ? legacyLabel : defaults.websiteButtonText
+    ),
+    catalogCategories: saved.catalogCategories ?? [],
+    categoryChanges: saved.categoryChanges ?? [],
+    publishing: publishingOptions(saved.publishing),
+    menus: { ...defaults.menus, ...saved.menus },
+    social: { ...defaults.social, ...saved.social },
+    labels: { ...defaults.labels, ...saved.labels },
+    ads,
+  };
+}
+
+export function defaultTheme(): Theme {
+  return {
+    name: "Appyn",
+    accent: "#1bbc9b",
+    background: "#1d222d",
+    foreground: "#d8d2d2",
+    headingFont: "Open Sans",
+    bodyFont: "Open Sans",
+    layout: "grid",
+    showHero: true,
+    heroTitle: "Android apps and games",
+    heroSubtitle:
+      "Explore Android games by category and discover your next favorite. Browse game details, compare versions and device requirements, and find the publisher’s official download link. Open a guide for quick tips and answers, or browse the latest additions to the library.",
+    appyn: appynDefaults(),
+  };
+}
+
+const legacy = {
+  name: "Arcade",
+  accent: "#166557",
+  background: "#f7f8f4",
+  foreground: "#182620",
+  headingFont: "DM Sans",
+  bodyFont: "DM Sans",
+  heroTitle: "Find your next game.",
+  heroSubtitle:
+    "Field guides, hidden gems and the games we keep coming back to on Android.",
+};
+
+// Old records have no Appyn options. Compare individual starter values so a
+// site that changed only the accent or text keeps those edits upon upgrade.
+export function normalizeSite(site: Site): Site {
+  const existing = site.theme;
+  const next = defaultTheme();
+  const theme: Theme = {
+    ...next,
+    ...existing,
+    appyn: getAppynOptions(existing),
+  };
+  if (!existing.appyn) {
+    for (const key of Object.keys(legacy) as (keyof typeof legacy)[]) {
+      if (existing[key] === legacy[key]) theme[key] = next[key];
+    }
+    if (
+      existing.headingFont === "Space Grotesk" &&
+      existing.bodyFont === "Inter" &&
+      existing.name === legacy.name
+    ) {
+      theme.headingFont = next.headingFont;
+      theme.bodyFont = next.bodyFont;
+    }
+  }
+  return { ...site, theme };
+}
+
+export function entryKind(
+  entry: Pick<Entry, "postKind" | "blocks">,
+): "app" | "blog" {
+  return (
+    entry.postKind ??
+    (entry.blocks.some((block) => block.type === "game") ? "app" : "blog")
+  );
+}
+
+export function normalizeEditedSite(site: Site, previous?: Site): Site {
+  if (!site.theme.appyn && previous?.theme.appyn) {
+    const upgraded = normalizeSite(site);
+    return {
+      ...upgraded,
+      theme: { ...upgraded.theme, appyn: getAppynOptions(previous.theme) },
+    };
+  }
+  const upgraded = normalizeSite(site);
+  const options = getAppynOptions(upgraded.theme);
+  const stored = previous?.theme.appyn;
+  const input = site.theme.appyn;
+  // Older editors omit these settings. Empty lists, empty logos and false are deliberate edits.
+  options.footerColumns = input?.footerColumns ?? stored?.footerColumns;
+  options.footerLogo = input?.footerLogo ?? stored?.footerLogo;
+  options.footerCreditUrl = input?.footerCreditUrl ?? stored?.footerCreditUrl;
+  options.showFooterLogo = input?.showFooterLogo ?? stored?.showFooterLogo;
+  options.showFooterLinks = input?.showFooterLinks ?? stored?.showFooterLinks;
+  options.showFooterCredit = input?.showFooterCredit ?? stored?.showFooterCredit;
+  if (stored?.postSidebars) {
+    options.postSidebars = { ...stored.postSidebars, ...input?.postSidebars };
+  }
+  if (input?.removedThemeSections === undefined && stored?.removedThemeSections !== undefined) {
+    options.removedThemeSections = [...stored.removedThemeSections];
+  }
+  if (input?.websiteButtonText === undefined && stored?.websiteButtonText !== undefined) {
+    options.websiteButtonText = stored.websiteButtonText;
+  }
+  if (input?.catalogCategories === undefined && stored?.catalogCategories) {
+    options.catalogCategories = [...stored.catalogCategories];
+  }
+  if (input?.categoryChanges === undefined && stored?.categoryChanges) {
+    options.categoryChanges = stored.categoryChanges;
+  }
+  if (options.categoryChanges.length) {
+    options.catalogCategories = resolvedCategoryNames(options, options.catalogCategories);
+    options.categories = resolvedCategoryNames(options, options.categories);
+    options.homeCategories = resolvedCategoryNames(options, options.homeCategories);
+  }
+  return { ...upgraded, theme: { ...upgraded.theme, appyn: options } };
+}
